@@ -18,6 +18,8 @@
 
 #define INTERRUPT_AND_RESERVED_EFLAGS 0x202
 
+#define PROCESS_GROWTH_DENOM 4
+
 #ifndef __ASSEMBLER__
 uint32_t schedule(uint32_t esp);
 void scheduler_init(void);
@@ -26,6 +28,8 @@ void create_user_process(uint32_t entry, uint32_t user_stack_top, struct region_
 uint32_t kill_current(void);
 struct region_row *get_current_rows(void);
 uint32_t get_current_tree(void);
+uint32_t get_curr_grown_pages(void);
+void inc_curr_grown_pages(void);
 
 #endif
 

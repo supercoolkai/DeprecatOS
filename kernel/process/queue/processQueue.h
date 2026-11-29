@@ -15,6 +15,7 @@ typedef struct {
   struct region_row user_mem_rows[MAX_ROWS];
 
   uint32_t tree_addr;
+  uint32_t grown_pages;
 } Process;
 
 void pqueue_init(void);

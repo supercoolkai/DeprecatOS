@@ -59,6 +59,7 @@ static Process *create_proc_no_forgery(void)
 
   p->malloc_addr = stackAlloc;
   p->tree_addr = kernel_tree;
+  p->grown_pages = 0;
 
   return p;
 }
@@ -164,4 +165,14 @@ struct region_row *get_current_rows(void)
 uint32_t get_current_tree(void)
 {
   return current->tree_addr;
+}
+
+uint32_t get_curr_grown_pages(void)
+{
+  return current->grown_pages;
+}
+
+void inc_curr_grown_pages(void)
+{
+  current->grown_pages++;
 }

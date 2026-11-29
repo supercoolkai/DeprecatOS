@@ -8,6 +8,8 @@
 #define FRAME_BITMAP_LENGTH_NO_PAE 32768
 #define FRAME_SIZE_BYTES 4096
 
+extern uint32_t mem_frames;
+
 void frame_alloc_init(const MBIInfo *info);
 phys_addr_t alloc_frame(void);
 void free_frame(phys_addr_t addr);

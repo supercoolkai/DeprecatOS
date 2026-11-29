@@ -31,7 +31,7 @@ static void map_misc_pages(uint32_t user_tree)
   }
 
   for (int i = 0; i < MISC_PAGE_CNT; i++) {
-    uint32_t addr = CODE_ADDR + 0x1000 * (i + 1);
+    uint32_t addr = CODE_BOTTOM + 0x1000 * (i + 1);
     map_kernel_page(user_tree, addr, frames[i], PAGE_PRESENT | PAGE_RW | PAGE_USER);
   }
 }
@@ -40,11 +40,14 @@ void userland_init(void)
 {
   phys_addr_t code_frame = alloc_frame();
   phys_addr_t stack_frame = alloc_frame();
+  phys_addr_t heap_frame = alloc_frame();
 
   if (!code_frame.addr){
     kprintf(KPRINTF_YELLOW "alloc_frame() failed in userland_init()'s code frame init!\n" KPRINTF_RESET);
     if (stack_frame.addr != 0)
       free_frame(stack_frame);
+    if (heap_frame.addr != 0)
+      free_frame(heap_frame);
 
     return;
   }
@@ -52,6 +55,15 @@ void userland_init(void)
   if (!stack_frame.addr){
     kprintf(KPRINTF_YELLOW "alloc_frame() failed in userland_init()'s stack frame init!\n" KPRINTF_RESET);
     free_frame(code_frame);
+    if (heap_frame.addr != 0)
+      free_frame(heap_frame);
+    return;
+  }
+
+  if (!heap_frame.addr){
+    kprintf(KPRINTF_YELLOW "alloc_frame() failed in userland_init()'s heap frame init!\n" KPRINTF_RESET);
+    free_frame(code_frame);
+    free_frame(stack_frame);
     return;
   }
   
@@ -111,16 +123,21 @@ void userland_init(void)
 
   write_cr3(tree_addr);
 
-  map_kernel_page(tree_addr, CODE_ADDR, code_frame, PAGE_PRESENT | PAGE_RW | PAGE_USER);
+  map_kernel_page(tree_addr, CODE_BOTTOM, code_frame, PAGE_PRESENT | PAGE_RW | PAGE_USER);
   map_misc_pages(tree_addr);
-  map_kernel_page(tree_addr, STACK_ADDR, stack_frame, PAGE_PRESENT | PAGE_RW | PAGE_USER | PAGE_NX);
+  map_kernel_page(tree_addr, STACK_TOP - PAGE_SIZE, stack_frame, PAGE_PRESENT | PAGE_RW | PAGE_USER | PAGE_GROWABLE | PAGE_NX);
+  map_kernel_page(tree_addr, HEAP_BOTTOM, heap_frame, PAGE_PRESENT | PAGE_RW | PAGE_USER | PAGE_GROWABLE | PAGE_NX);
+  
+  for (uint32_t a = 0; a < FRAME_SIZE_BYTES; a++) {
+    ((uint8_t *)HEAP_BOTTOM)[a] = 0;
+  } 
 
   extern char user_prog_start[];
   extern char user_prog_end[];
 
   uint32_t user_prog_bytes = user_prog_end - user_prog_start;
 
-  char* destination = (char *) CODE_ADDR;
+  char* destination = (char *) CODE_BOTTOM;
 
   for (uint32_t i = 0; i < user_prog_bytes; i++){
     destination[i] = user_prog_start[i];
@@ -138,14 +155,17 @@ void userland_init(void)
     rows[i] = (struct region_row) {0, 0, 0};
   }
 
-  rows[0] = (struct region_row) {CODE_ADDR, // image row
-    STACK_ADDR,
+  rows[0] = (struct region_row) {CODE_BOTTOM, // image row
+    CODE_TOP,
     PAGE_PRESENT | PAGE_RW | PAGE_USER};
-  rows[1] = (struct region_row) {STACK_ADDR, // stack row
-    STACK_ADDR + 0x1000,
-    PAGE_PRESENT | PAGE_RW | PAGE_USER | PAGE_NX};
+  rows[1] = (struct region_row) {STACK_BOTTOM, // stack row 
+    STACK_TOP,
+    PAGE_PRESENT | PAGE_RW | PAGE_USER | PAGE_GROWABLE | PAGE_NX};
+  rows[2] = (struct region_row) {HEAP_BOTTOM, // heap row 
+    HEAP_TOP,
+    PAGE_PRESENT | PAGE_RW | PAGE_USER | PAGE_GROWABLE | PAGE_NX};
 
-  create_user_process(CODE_ADDR, STACK_ADDR + 0x1000, rows, tree_addr);
+  create_user_process(CODE_BOTTOM, STACK_TOP, rows, tree_addr);
 
   write_cr3(kernel_tree);
 }

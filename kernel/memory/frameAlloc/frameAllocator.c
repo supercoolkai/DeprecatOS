@@ -7,6 +7,8 @@
 static uint32_t frame_bitmap[FRAME_BITMAP_LENGTH];
 extern char _ebss[];
 
+uint32_t mem_frames = 0;
+
 static void mark_free_region(uint64_t base, uint64_t len, uint32_t type)
 {
   if (type != 1) return;
@@ -18,6 +20,7 @@ static void mark_free_region(uint64_t base, uint64_t len, uint32_t type)
     last = min(last, FRAME_BITMAP_LENGTH_NO_PAE * 32);
 
   for(uint64_t i = first; i < last; i++){
+    mem_frames++;
     frame_bitmap[i / 32] &= ~(1u << (i % 32));
   }
 }

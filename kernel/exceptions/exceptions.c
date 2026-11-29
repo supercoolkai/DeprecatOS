@@ -127,11 +127,11 @@ uint32_t exception_handler(uint32_t esp)
 {
 
   uint32_t *frame = (uint32_t *)esp;
+  uint32_t cr2 = read_cr2();
+  uint32_t vector = frame[FRAME_VECTOR_INDEX_EXCEPTION];
+  uint32_t error_code = frame[FRAME_ERROR_CODE_INDEX_EXCEPTION];
 
-  if((frame[FRAME_CS_INDEX_EXCEPTION] & 3) == 0) {
-    uint32_t vector = frame[FRAME_VECTOR_INDEX_EXCEPTION];
-    uint32_t error_code = frame[FRAME_ERROR_CODE_INDEX_EXCEPTION];
-  
+  if(!(vector == PAGE_FAULT_VECTOR && cr2 >= KERNEL_END) && !(frame[FRAME_CS_INDEX_EXCEPTION] & 3)) {
     serial_write_string(exc_names[vector]);
     fb_draw_string(exc_names[vector], RED);
 
@@ -143,7 +143,7 @@ uint32_t exception_handler(uint32_t esp)
     if (vector == PAGE_FAULT_VECTOR) {
       kprintf(KPRINTF_RED "CR2 (kernel-GB): " KPRINTF_RESET);
 
-      print_hex(read_cr2(), RED);
+      print_hex(cr2, RED);
 
       kprintf(KPRINTF_RED "\n" KPRINTF_RESET);
 
@@ -155,10 +155,7 @@ uint32_t exception_handler(uint32_t esp)
 
   }
 
-  if((frame[FRAME_CS_INDEX_EXCEPTION] & 3) == 3) {
-    uint32_t vector = frame[FRAME_VECTOR_INDEX_EXCEPTION];
-    uint32_t error_code = frame[FRAME_ERROR_CODE_INDEX_EXCEPTION];
-    
+  else if(!(vector == PAGE_FAULT_VECTOR && cr2 < KERNEL_END) || (frame[FRAME_CS_INDEX_EXCEPTION] & 3)) {
     if (vector == PAGE_FAULT_VECTOR) {
       uint32_t fault_addr = read_cr2();
 
@@ -172,19 +169,31 @@ uint32_t exception_handler(uint32_t esp)
       }
 
       if (row_n < MAX_ROWS){
-        if (rows[row_n].flags & PAGE_GROWABLE){
-          phys_addr_t phys = alloc_frame();
-          if (!phys.addr){ // if this happens probably got a bigger fish to fry
-            kprintf(KPRINTF_YELLOW "IN ROW " KPRINTF_RESET);
+        if (rows[row_n].flags & PAGE_GROWABLE && !(error_code & PAGE_PRESENT)){
+          if (get_curr_grown_pages() > (mem_frames / PROCESS_GROWTH_DENOM)){
+            kprintf(KPRINTF_YELLOW "(ATTEMPTED TO GROW BUT TOO LARGE)\nIN ROW " KPRINTF_RESET);
             print_hex(row_n, YELLOW);
-            kprintf(KPRINTF_YELLOW ", ");
+            kprintf(KPRINTF_YELLOW ", " KPRINTF_RESET);
           }
-          else{ 
-            uint32_t curr_tree = get_current_tree();
-            uint32_t virt = fault_addr - (fault_addr % PAGE_SIZE);
-            map_kernel_page(curr_tree, virt, phys, rows[row_n].flags);
+          else{
+            phys_addr_t phys = alloc_frame();
+            if (!phys.addr){ // if this happens probably got a bigger fish to fry
+              kprintf(KPRINTF_YELLOW "IN ROW " KPRINTF_RESET);
+              print_hex(row_n, YELLOW);
+              kprintf(KPRINTF_YELLOW ", " KPRINTF_RESET);
+            }
+            else{ 
+              inc_curr_grown_pages();
+              uint32_t curr_tree = get_current_tree();
+              uint32_t virt = fault_addr - (fault_addr % PAGE_SIZE);
+              map_kernel_page(curr_tree, virt, phys, rows[row_n].flags);
+              
+              for (uint32_t a = 0; a < FRAME_SIZE_BYTES; a++) {
+                ((uint8_t *)virt)[a] = 0;
+              }
 
-            return esp;
+              return esp;
+            }
           }
         }
         else{
