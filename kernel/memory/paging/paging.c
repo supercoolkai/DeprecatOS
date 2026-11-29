@@ -267,14 +267,14 @@ void paging_init(MBIInfo *info)
       map_pae_page(kernel_pdpt,a, (phys_addr_t){a}, PAGE_PRESENT | PAGE_RW);
     }
 
-    uint64_t *first_dir = (uint64_t *)((uint32_t)(kernel_pdpt[0] & (~PAGE_PRESENT)));
+    uint64_t *window_dir = (uint64_t *)((uint32_t)(kernel_pdpt[PAE_WINDOW_DIR] & (~PAGE_PRESENT)));
     for (int i = PDPT_SELF_POINT_BASE; i < PDPT_SELF_POINT_BASE + PDPT_SELF_POINT_AMT; i++) {
       uint64_t *dir = (uint64_t *)((uint32_t) kernel_pdpt[i - PDPT_SELF_POINT_BASE]);
 
-      first_dir[i] = (uint64_t)((uint32_t) dir) | PAGE_PRESENT | PAGE_RW;
+      window_dir[i] = (uint64_t)((uint32_t) dir) | PAGE_PRESENT | PAGE_RW;
     }
 
-    kernel_ceiling = PAE_WINDOW_BASE;
+    kernel_ceiling = KERNEL_END;
 
     paging_enable((uint32_t) kernel_pdpt);
     window_usable = true;
@@ -290,6 +290,17 @@ void paging_init(MBIInfo *info)
 
   for(int i = 0; i < 1024; i++){
     kernel_dir[i] = 0;
+  }
+
+  for (uint32_t i = 0; i < KERNEL_DIR_SELF_POINT; i++){
+    kernel_dir[i] = (uint32_t)alloc_frame().addr;
+    if (!kernel_dir[i]) {
+      panic("KERNEL PANIC: initializing paging (NO pae path) went wrong, invalid frame number");
+    }
+    for (uint32_t a = kernel_dir[i]; a < kernel_dir[i] + 0x1000; a += 0x04) {
+      *(uint32_t *)a = 0;
+    }
+    kernel_dir[i] |= (PAGE_PRESENT | PAGE_RW);
   }
 
   for(uint32_t a = 0x1000; a < ram_top; a += 0x1000) {
