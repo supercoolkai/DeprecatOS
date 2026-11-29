@@ -15,14 +15,19 @@ All `#define` macros are shown in `docs/definedTerms.md`
 - paging / virtual memory
 - kernel heap allocator
 - memory map parsing (bootloader)
+- PAE support
+- Clear memory boundaries
 
 ### processes & userland
 - ring 3 userland with TSS setup
 - round-robin scheduler with a pqueue
 - syscall interface
+- Processes with their own memory tree
 
 ### filesystem
 - RW ext2 support
+- Mountable filesystems
+- Automatic skeleton creation (auto-creates necessary dirs)
 
 ### drivers
 - ATA disk driver (PIO for now, DMA soon trust me)
