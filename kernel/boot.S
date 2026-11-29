@@ -183,6 +183,12 @@ paging_enable:
 
   ret
 
+.global write_cr3
+write_cr3:
+  movl 4(%esp), %eax
+  mov %eax, %cr3
+  ret
+
 .global read_cr2
 read_cr2:
   movl %cr2, %eax

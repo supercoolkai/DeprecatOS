@@ -1,4 +1,7 @@
 #include "memory/frameAlloc/frameAllocator.h"
+#include "memory/heap/kernelHeap.h"
+#include "cpu/cpu.h"
+#include "exceptions/exceptions.h"
 #include "kprintf/kprintf.h"
 #include "userland/userland.h"
 #include "memory/paging/paging.h"
@@ -10,7 +13,7 @@
 
 static phys_addr_t frames[MISC_PAGE_CNT];
 
-static void map_misc_pages(void)
+static void map_misc_pages(uint32_t user_tree)
 {
   for (int i = 0; i < MISC_PAGE_CNT; i++) {
     phys_addr_t curr_frame = alloc_frame();
@@ -30,7 +33,7 @@ static void map_misc_pages(void)
 
   for (int i = 0; i < MISC_PAGE_CNT; i++) {
     uint32_t addr = CODE_ADDR + 0x1000 * (i + 1);
-    map_kernel_page(kernel_tree, addr, frames[i], PAGE_PRESENT | PAGE_RW | PAGE_USER);
+    map_kernel_page(user_tree, addr, frames[i], PAGE_PRESENT | PAGE_RW | PAGE_USER);
   }
 }
 
@@ -52,12 +55,66 @@ void userland_init(void)
     free_frame(code_frame);
     return;
   }
+  
+  uint32_t tree_addr;
+  if(pae_on) {
+    phys_addr_t frame_addr = alloc_frame();
+    if (!frame_addr.addr || frame_addr.addr >= HEAP_START){
+      panic("KERNEL PANIC: Userland was not able to be initialized because alloc_frame() failed!");
+    }
+    uint64_t *pdpt = (uint64_t*)(uint32_t)frame_addr.addr;
 
-  map_kernel_page(kernel_tree, CODE_ADDR, code_frame, PAGE_PRESENT | PAGE_RW | PAGE_USER);
-  map_misc_pages();
-  map_kernel_page(kernel_tree, STACK_ADDR, stack_frame, PAGE_PRESENT | PAGE_RW | PAGE_USER | PAGE_NX);
-  
-  
+    pdpt[PAE_SHARED_DIR] = ((uint64_t *) kernel_tree)[PAE_SHARED_DIR];
+    
+    for (uint32_t i = PAE_SHARED_DIR + 1; i < PDPT_SIZE / sizeof(uint64_t); i++) {
+      frame_addr = alloc_frame();
+      if (!frame_addr.addr || frame_addr.addr >= HEAP_START){
+        panic("KERNEL PANIC: Userland was not able to be initialized because alloc_frame() failed!");
+      }
+
+      pdpt[i] = frame_addr.addr;
+
+      for (uint32_t a = pdpt[i]; a < pdpt[i] + FRAME_SIZE_BYTES; a+=sizeof(uint32_t)) {
+        *(uint32_t *)a = 0;
+      }
+
+      pdpt[i] |= PAGE_PRESENT;
+    }
+
+    uint64_t *window_dir = (uint64_t *)((uint32_t)(pdpt[PAE_WINDOW_DIR] & (~PAGE_PRESENT)));
+    for (int i = PDPT_SELF_POINT_BASE; i < PDPT_SELF_POINT_BASE + PDPT_SELF_POINT_AMT; i++) {
+      uint64_t *dir = (uint64_t *)((uint32_t) pdpt[i - PDPT_SELF_POINT_BASE]);
+
+      window_dir[i] = (uint64_t)((uint32_t) dir) | PAGE_PRESENT | PAGE_RW;
+    }
+
+    tree_addr = (uint32_t) pdpt;
+  }
+  else{
+    phys_addr_t frame_addr = alloc_frame();
+    if (!frame_addr.addr || frame_addr.addr >= HEAP_START){
+      panic("KERNEL PANIC: Userland was not able to be initialized because alloc_frame() failed!");
+    }
+    uint32_t *dir = (uint32_t*)(uint32_t)frame_addr.addr;
+
+    for(int i = 0; i < 1024; i++){
+      dir[i] = 0;
+    }
+
+    for (uint32_t i = 0; i < KERNEL_DIR_SELF_POINT; i++){
+      dir[i] = ((uint32_t *)kernel_tree)[i];
+    }
+
+    dir[KERNEL_DIR_SELF_POINT] = (uint32_t)(((uint32_t) dir) | PAGE_PRESENT | PAGE_RW);
+    
+    tree_addr = (uint32_t) dir;
+  }
+
+  write_cr3(tree_addr);
+
+  map_kernel_page(tree_addr, CODE_ADDR, code_frame, PAGE_PRESENT | PAGE_RW | PAGE_USER);
+  map_misc_pages(tree_addr);
+  map_kernel_page(tree_addr, STACK_ADDR, stack_frame, PAGE_PRESENT | PAGE_RW | PAGE_USER | PAGE_NX);
 
   extern char user_prog_start[];
   extern char user_prog_end[];
@@ -89,13 +146,15 @@ void userland_init(void)
     STACK_ADDR + 0x1000,
     PAGE_PRESENT | PAGE_RW | PAGE_USER | PAGE_NX};
 
-  create_user_process(CODE_ADDR, STACK_ADDR + 0x1000, rows);
+  create_user_process(CODE_ADDR, STACK_ADDR + 0x1000, rows, tree_addr);
+
+  write_cr3(kernel_tree);
 }
 
-void userland_teardown(void)
+void userland_teardown(uint32_t victim_tree)
 {
-  phys_addr_t code_phys = unmap_kernel_page(kernel_tree, CODE_ADDR);
-  phys_addr_t stack_phys = unmap_kernel_page(kernel_tree, STACK_ADDR);
+  phys_addr_t code_phys = unmap_kernel_page(victim_tree, CODE_ADDR);
+  phys_addr_t stack_phys = unmap_kernel_page(victim_tree, STACK_ADDR);
 
   if (code_phys.addr != 0)
     free_frame(code_phys);
@@ -107,7 +166,7 @@ void userland_teardown(void)
     if (frames[j].addr == 0)
       continue;
     uint32_t addr = CODE_ADDR + 0x1000 * (j + 1);
-    unmap_kernel_page(kernel_tree, addr);
+    unmap_kernel_page(victim_tree, addr);
 
     free_frame(frames[j]);
   }

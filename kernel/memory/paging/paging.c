@@ -297,7 +297,7 @@ void paging_init(MBIInfo *info)
     if (!kernel_dir[i]) {
       panic("KERNEL PANIC: initializing paging (NO pae path) went wrong, invalid frame number");
     }
-    for (uint32_t a = kernel_dir[i]; a < kernel_dir[i] + 0x1000; a += 0x04) {
+    for (uint32_t a = kernel_dir[i]; a < kernel_dir[i] + FRAME_SIZE_BYTES; a+=sizeof(uint32_t)) {
       *(uint32_t *)a = 0;
     }
     kernel_dir[i] |= (PAGE_PRESENT | PAGE_RW);

@@ -12,6 +12,7 @@
 #define PDPT_ENTRY_OFFSET 30 // for virt
 
 #define PAE_WINDOW_DIR 3
+#define PAE_SHARED_DIR 0
 #define PDPT_SELF_POINT_BASE 508
 #define PDPT_SELF_POINT_AMT 4
 
@@ -31,5 +32,6 @@ void paging_enable(uint32_t dir_phys);
 void map_kernel_page(uint32_t tree, uint32_t virt, phys_addr_t phys, uint32_t flags);
 phys_addr_t unmap_kernel_page(uint32_t tree, uint32_t virt);
 uint32_t read_cr2(void);
+void write_cr3(uint32_t tree);
 
 #endif

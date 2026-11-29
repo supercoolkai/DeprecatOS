@@ -34,6 +34,9 @@ uint32_t schedule(uint32_t esp)
 
   if(current->malloc_addr != 0)
     tss_set_esp(current->malloc_addr + STACK_SIZE); 
+
+  write_cr3(current->tree_addr);
+
   return current->esp;
 }
 
@@ -86,7 +89,7 @@ void create_process(void (*entry)(void))
   pqueue_push(p);
 }
 
-void create_user_process(uint32_t entry, uint32_t user_stack_top, struct region_row *rows)
+void create_user_process(uint32_t entry, uint32_t user_stack_top, struct region_row *rows, uint32_t tree_addr)
 {
   Process *p = create_proc_no_forgery();
 
@@ -98,6 +101,8 @@ void create_user_process(uint32_t entry, uint32_t user_stack_top, struct region_
   for (uint32_t i = 0; i < MAX_ROWS; i++) {
     p->user_mem_rows[i] = rows[i];
   }
+
+  p->tree_addr = tree_addr;
 
   uint32_t *frame = (uint32_t *)p->esp;
   
@@ -139,11 +144,13 @@ uint32_t kill_current(void)
   if(current->malloc_addr != 0)
     tss_set_esp(current->malloc_addr + STACK_SIZE);
 
-  userland_teardown();
+  userland_teardown(victim->tree_addr);
 
   kfree((void *) (victim->malloc_addr));
 
   kfree((void *) victim);
+
+  write_cr3(current->tree_addr);
 
   return current->esp;
 }
@@ -151,4 +158,9 @@ uint32_t kill_current(void)
 struct region_row *get_current_rows(void)
 {
   return current->user_mem_rows;
+}
+
+uint32_t get_current_tree(void)
+{
+  return current->tree_addr;
 }
