@@ -30,7 +30,7 @@ static void map_misc_pages(void)
 
   for (int i = 0; i < MISC_PAGE_CNT; i++) {
     uint32_t addr = CODE_ADDR + 0x1000 * (i + 1);
-    map_kernel_page(addr, frames[i], PAGE_PRESENT | PAGE_RW | PAGE_USER);
+    map_kernel_page(kernel_tree, addr, frames[i], PAGE_PRESENT | PAGE_RW | PAGE_USER);
   }
 }
 
@@ -53,9 +53,9 @@ void userland_init(void)
     return;
   }
 
-  map_kernel_page(CODE_ADDR, code_frame, PAGE_PRESENT | PAGE_RW | PAGE_USER);
+  map_kernel_page(kernel_tree, CODE_ADDR, code_frame, PAGE_PRESENT | PAGE_RW | PAGE_USER);
   map_misc_pages();
-  map_kernel_page(STACK_ADDR, stack_frame, PAGE_PRESENT | PAGE_RW | PAGE_USER | PAGE_NX);
+  map_kernel_page(kernel_tree, STACK_ADDR, stack_frame, PAGE_PRESENT | PAGE_RW | PAGE_USER | PAGE_NX);
   
   
 
@@ -94,8 +94,8 @@ void userland_init(void)
 
 void userland_teardown(void)
 {
-  phys_addr_t code_phys = unmap_kernel_page(CODE_ADDR);
-  phys_addr_t stack_phys = unmap_kernel_page(STACK_ADDR);
+  phys_addr_t code_phys = unmap_kernel_page(kernel_tree, CODE_ADDR);
+  phys_addr_t stack_phys = unmap_kernel_page(kernel_tree, STACK_ADDR);
 
   if (code_phys.addr != 0)
     free_frame(code_phys);
@@ -107,7 +107,7 @@ void userland_teardown(void)
     if (frames[j].addr == 0)
       continue;
     uint32_t addr = CODE_ADDR + 0x1000 * (j + 1);
-    unmap_kernel_page(addr);
+    unmap_kernel_page(kernel_tree, addr);
 
     free_frame(frames[j]);
   }

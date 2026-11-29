@@ -11,11 +11,10 @@
 #include "cpu/cpu.h"
 #include <stdbool.h>
 
-static uint32_t *kernel_dir;
-static uint64_t kernel_pdpt[PDPT_SIZE / sizeof(uint64_t)]
-__attribute__((aligned(32)));
 static uint32_t ram_top;
 static bool window_usable = false;
+
+uint32_t kernel_tree;
 
 static void track_ram_top(uint64_t base, uint64_t len, uint32_t type)
 {
@@ -166,14 +165,14 @@ static void map_pae_page(uint64_t *pdpt, uint32_t virt, phys_addr_t phys, uint32
   table[(virt >> 12) & 0x1FF] = phys.addr | to_or;
 }
 
-void map_kernel_page(uint32_t virt, phys_addr_t phys, uint32_t flags)
+void map_kernel_page(uint32_t tree_addr, uint32_t virt, phys_addr_t phys, uint32_t flags)
 {
   if (pae_on){
-    map_pae_page(kernel_pdpt, virt, phys, flags);
+    map_pae_page((uint64_t *) tree_addr, virt, phys, flags);
     return;
   }
 
-  map_page(kernel_dir, virt, phys, flags);
+  map_page((uint32_t *) tree_addr, virt, phys, flags);
 }
 
 static phys_addr_t unmap_page(uint32_t *dir, uint32_t virt)
@@ -234,17 +233,19 @@ static phys_addr_t unmap_pae_page(uint64_t *pdpt, uint32_t virt)
   return phys;
 }
 
-phys_addr_t unmap_kernel_page(uint32_t virt)
+phys_addr_t unmap_kernel_page(uint32_t tree_addr, uint32_t virt)
 {
   if (pae_on)
-    return unmap_pae_page(kernel_pdpt, virt);
-  return unmap_page(kernel_dir, virt);
+    return unmap_pae_page((uint64_t *) tree_addr, virt);
+  return unmap_page((uint32_t *) tree_addr, virt);
 }
 
 void paging_init(MBIInfo *info)
 {
   if (pae_on)
   {
+    uint64_t *kernel_pdpt = (uint64_t *)(uint32_t)alloc_frame().addr;
+
     mmap_walk(info, track_ram_top);
 
     for (int i = 0; i < (PDPT_SIZE / sizeof(uint64_t)); i++) {
@@ -278,10 +279,12 @@ void paging_init(MBIInfo *info)
     paging_enable((uint32_t) kernel_pdpt);
     window_usable = true;
 
+    kernel_tree = (uint32_t) kernel_pdpt;
+
     return;
   }
 
-  kernel_dir = (uint32_t *)(uint32_t)alloc_frame().addr;
+  uint32_t *kernel_dir = (uint32_t *)(uint32_t)alloc_frame().addr;
 
   mmap_walk(info, track_ram_top);
 
@@ -299,6 +302,8 @@ void paging_init(MBIInfo *info)
 
   paging_enable((uint32_t) kernel_dir);
   window_usable = true;
+
+  kernel_tree = (uint32_t) kernel_dir;
 }
 
 

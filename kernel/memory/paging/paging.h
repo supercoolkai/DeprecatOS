@@ -23,10 +23,12 @@
 #include "memory/mmap/memoryMap.h"
 #include "memory/structs/physAddr.h"
 
+extern uint32_t kernel_tree;
+
 void paging_init(MBIInfo *info);
 void paging_enable(uint32_t dir_phys);
-void map_kernel_page(uint32_t virt, phys_addr_t phys, uint32_t flags);
-phys_addr_t unmap_kernel_page(uint32_t virt);
+void map_kernel_page(uint32_t tree, uint32_t virt, phys_addr_t phys, uint32_t flags);
+phys_addr_t unmap_kernel_page(uint32_t tree, uint32_t virt);
 uint32_t read_cr2(void);
 
 #endif

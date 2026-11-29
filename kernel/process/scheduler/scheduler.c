@@ -19,6 +19,7 @@ void scheduler_init(void)
 {
   Process *p = kmalloc(sizeof(Process));
   p->malloc_addr = 0;
+  p->tree_addr = kernel_tree;
   current = p;
 }
 
@@ -54,6 +55,7 @@ static Process *create_proc_no_forgery(void)
   }
 
   p->malloc_addr = stackAlloc;
+  p->tree_addr = kernel_tree;
 
   return p;
 }

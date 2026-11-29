@@ -13,6 +13,8 @@ typedef struct {
   uint32_t malloc_addr;
 
   struct region_row user_mem_rows[MAX_ROWS];
+
+  uint32_t tree_addr;
 } Process;
 
 void pqueue_init(void);

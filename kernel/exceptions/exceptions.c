@@ -179,7 +179,7 @@ uint32_t exception_handler(uint32_t esp)
           }
           else{ 
             uint32_t virt = fault_addr - (fault_addr % PAGE_SIZE);
-            map_kernel_page(virt, phys, rows[row_n].flags);
+            map_kernel_page(kernel_tree, virt, phys, rows[row_n].flags);
 
             return esp;
           }
