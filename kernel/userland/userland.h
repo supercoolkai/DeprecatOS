@@ -17,6 +17,10 @@
 #define HEAP_TOP (STACK_BOTTOM - STACK_HEAP_GAP)
 #define HEAP_CAP (HEAP_TOP - HEAP_BOTTOM)
 
+#define CODE_ROW_POS 0
+#define STACK_ROW_POS 1
+#define HEAP_ROW_POS 2
+
 void userland_init(void);
 
 #endif

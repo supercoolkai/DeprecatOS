@@ -990,6 +990,24 @@ static uint32_t sys_get_fs_stat(uint32_t *frame)
   return (uint32_t) frame;
 }
 
+static uint32_t sys_get_heap_row(uint32_t *frame)
+{
+  struct region_row *row_out = (struct region_row *) frame[4];
+  struct region_row *rows = get_current_rows();
+  
+  if (!check_in_bounds(rows, (uint32_t) row_out, sizeof(struct region_row))){
+    frame[7] = SYSCALL_ERROR;
+    return (uint32_t) frame;
+  }
+
+  row_out->addr_lo = rows[HEAP_ROW_POS].addr_lo;
+  row_out->addr_hi = rows[HEAP_ROW_POS].addr_hi;
+  row_out->flags = rows[HEAP_ROW_POS].flags;
+
+  frame[7] = 0;
+  return (uint32_t) frame;
+}
+
 static uint32_t (*syscall_table[])(uint32_t *) = {
   sys_write_char,
   sys_write_string,
@@ -1029,6 +1047,7 @@ static uint32_t (*syscall_table[])(uint32_t *) = {
   sys_umount_fs,
   sys_halt,
   sys_get_fs_stat,
+  sys_get_heap_row,
 };
 
 void syscall_init(void)

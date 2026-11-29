@@ -155,13 +155,13 @@ void userland_init(void)
     rows[i] = (struct region_row) {0, 0, 0};
   }
 
-  rows[0] = (struct region_row) {CODE_BOTTOM, // image row
+  rows[CODE_ROW_POS] = (struct region_row) {CODE_BOTTOM, // image row
     CODE_TOP,
     PAGE_PRESENT | PAGE_RW | PAGE_USER};
-  rows[1] = (struct region_row) {STACK_BOTTOM, // stack row 
+  rows[STACK_ROW_POS] = (struct region_row) {STACK_BOTTOM, // stack row 
     STACK_TOP,
     PAGE_PRESENT | PAGE_RW | PAGE_USER | PAGE_GROWABLE | PAGE_NX};
-  rows[2] = (struct region_row) {HEAP_BOTTOM, // heap row 
+  rows[HEAP_ROW_POS] = (struct region_row) {HEAP_BOTTOM, // heap row 
     HEAP_TOP,
     PAGE_PRESENT | PAGE_RW | PAGE_USER | PAGE_GROWABLE | PAGE_NX};
 

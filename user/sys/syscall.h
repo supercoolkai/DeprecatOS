@@ -1,6 +1,7 @@
 #ifndef SYSCALL_H
 #define SYSCALL_H
 #include "userland/syscall/syscallController.h"
+#include "memory/boundaries/boundaries.h"
 #include <stdint.h>
 
 uint32_t write_char(char c);
@@ -41,5 +42,6 @@ uint32_t mount(const char *name);
 uint32_t umount(const char *name);
 uint32_t halt(void);
 uint32_t get_fs_stat(uint32_t fs, struct fs_row *fs_out);
+uint32_t get_heap_row(struct region_row *row_out);
 
 #endif
