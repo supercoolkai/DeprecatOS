@@ -9,6 +9,5 @@
 #define USER_SPACE_END (KERNEL_END + (0x1000 * (MISC_PAGE_CNT + 2)))
 
 void userland_init(void);
-void userland_teardown(uint32_t victim_tree);
 
 #endif

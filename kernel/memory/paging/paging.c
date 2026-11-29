@@ -240,6 +240,72 @@ phys_addr_t unmap_kernel_page(uint32_t tree_addr, uint32_t virt)
   return unmap_page((uint32_t *) tree_addr, virt);
 }
 
+void teardown_tree(uint32_t tree_addr)
+{
+  if (pae_on){
+    uint64_t *pdpt = (uint64_t *)tree_addr;
+
+    for (uint32_t i = 0; i < PDPT_SIZE / sizeof(uint64_t); i++) {
+      if (i == PAE_SHARED_DIR)
+        continue;
+
+      uint64_t *dir = (uint64_t *)(uint32_t)(pdpt[i] & PAE_ENTRY_ADDR_MASK);
+
+      for (uint32_t j = 0; j < PAGE_SIZE / sizeof(uint64_t); j++){
+        if (!(dir[j] & PAGE_PRESENT))
+          continue;
+        if (i == PAE_WINDOW_DIR && j >= PDPT_SELF_POINT_BASE && j < PDPT_SELF_POINT_BASE + PDPT_SELF_POINT_AMT)
+          continue;
+
+        uint64_t *window = (uint64_t *) (PAE_WINDOW_BASE + 
+          (i * (PAGE_SIZE / sizeof(uint64_t)) + j) * 
+          PAGE_SIZE);
+
+        for (uint32_t k = 0; k < PAGE_SIZE / sizeof(uint64_t); k++) {
+          if (!(window[k] & PAGE_PRESENT))
+            continue;
+          free_frame((phys_addr_t){window[k] & PAE_ENTRY_ADDR_MASK});
+        }
+
+        free_frame((phys_addr_t){dir[j] & PAE_ENTRY_ADDR_MASK});
+      }
+    }
+  }
+  else{
+    uint32_t *dir = (uint32_t *) tree_addr;
+    for (uint32_t i = KERNEL_DIR_SELF_POINT + 1; i < PAGE_SIZE / sizeof(uint32_t); i++) {
+      if (!(dir[i] & PAGE_PRESENT))
+        continue;
+  
+      uint32_t *window = (uint32_t *)(WINDOW_BASE + (i * PAGE_SIZE));
+
+      for (uint32_t j = 0; j < PAGE_SIZE / sizeof(uint32_t); j++) {
+        if (!(window[j] & PAGE_PRESENT))
+          continue;
+        free_frame((phys_addr_t){(uint64_t)(window[j] & (~0xFFFu))});
+      }
+
+      free_frame((phys_addr_t){dir[i] & (~0xFFFu)});
+    }
+  }
+}
+
+void teardown_root(uint32_t tree_addr)
+{
+  if (pae_on) {
+    uint64_t *pdpt = (uint64_t *)tree_addr;
+    for (uint32_t i = 0; i < PDPT_SIZE / sizeof(uint64_t); i++) {
+      if (i == PAE_SHARED_DIR)
+        continue;
+      free_frame((phys_addr_t){pdpt[i] & PAE_ENTRY_ADDR_MASK});
+    }
+    free_frame((phys_addr_t){(uint64_t)tree_addr});
+  }
+  else{
+    free_frame((phys_addr_t){(uint64_t)tree_addr});
+  }
+}
+
 void paging_init(MBIInfo *info)
 {
   if (pae_on)
@@ -267,7 +333,7 @@ void paging_init(MBIInfo *info)
       map_pae_page(kernel_pdpt,a, (phys_addr_t){a}, PAGE_PRESENT | PAGE_RW);
     }
 
-    uint64_t *window_dir = (uint64_t *)((uint32_t)(kernel_pdpt[PAE_WINDOW_DIR] & (~PAGE_PRESENT)));
+    uint64_t *window_dir = (uint64_t *)((uint32_t)(kernel_pdpt[PAE_WINDOW_DIR] & PAE_ENTRY_ADDR_MASK));
     for (int i = PDPT_SELF_POINT_BASE; i < PDPT_SELF_POINT_BASE + PDPT_SELF_POINT_AMT; i++) {
       uint64_t *dir = (uint64_t *)((uint32_t) kernel_pdpt[i - PDPT_SELF_POINT_BASE]);
 
@@ -316,5 +382,3 @@ void paging_init(MBIInfo *info)
 
   kernel_tree = (uint32_t) kernel_dir;
 }
-
-

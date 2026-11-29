@@ -143,10 +143,12 @@ uint32_t exception_handler(uint32_t esp)
     if (vector == PAGE_FAULT_VECTOR) {
       kprintf(KPRINTF_RED "CR2 (kernel-GB): " KPRINTF_RESET);
 
-      serial_write_char(read_cr2());
       print_hex(read_cr2(), RED);
 
       kprintf(KPRINTF_RED "\n" KPRINTF_RESET);
+
+      kprintf(KPRINTF_RED "EIP: " KPRINTF_RESET);
+      print_hex(frame[FRAME_CS_INDEX_EXCEPTION - 1], RED);
     }
 
     for (;;) __asm__ volatile ("hlt");

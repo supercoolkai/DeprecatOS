@@ -144,13 +144,14 @@ uint32_t kill_current(void)
   if(current->malloc_addr != 0)
     tss_set_esp(current->malloc_addr + STACK_SIZE);
 
-  userland_teardown(victim->tree_addr);
+  teardown_tree(victim->tree_addr);
+  write_cr3(current->tree_addr);
+  teardown_root(victim->tree_addr);
 
   kfree((void *) (victim->malloc_addr));
 
   kfree((void *) victim);
 
-  write_cr3(current->tree_addr);
 
   return current->esp;
 }

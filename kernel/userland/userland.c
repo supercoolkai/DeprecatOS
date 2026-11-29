@@ -11,10 +11,9 @@
 #include "memory/boundaries/boundaries.h"
 #include <stdint.h>
 
-static phys_addr_t frames[MISC_PAGE_CNT];
-
 static void map_misc_pages(uint32_t user_tree)
 {
+  phys_addr_t frames[MISC_PAGE_CNT];
   for (int i = 0; i < MISC_PAGE_CNT; i++) {
     phys_addr_t curr_frame = alloc_frame();
 
@@ -81,7 +80,7 @@ void userland_init(void)
       pdpt[i] |= PAGE_PRESENT;
     }
 
-    uint64_t *window_dir = (uint64_t *)((uint32_t)(pdpt[PAE_WINDOW_DIR] & (~PAGE_PRESENT)));
+    uint64_t *window_dir = (uint64_t *)((uint32_t)(pdpt[PAE_WINDOW_DIR] & PAE_ENTRY_ADDR_MASK));
     for (int i = PDPT_SELF_POINT_BASE; i < PDPT_SELF_POINT_BASE + PDPT_SELF_POINT_AMT; i++) {
       uint64_t *dir = (uint64_t *)((uint32_t) pdpt[i - PDPT_SELF_POINT_BASE]);
 
@@ -149,25 +148,4 @@ void userland_init(void)
   create_user_process(CODE_ADDR, STACK_ADDR + 0x1000, rows, tree_addr);
 
   write_cr3(kernel_tree);
-}
-
-void userland_teardown(uint32_t victim_tree)
-{
-  phys_addr_t code_phys = unmap_kernel_page(victim_tree, CODE_ADDR);
-  phys_addr_t stack_phys = unmap_kernel_page(victim_tree, STACK_ADDR);
-
-  if (code_phys.addr != 0)
-    free_frame(code_phys);
-
-  if (stack_phys.addr != 0)
-    free_frame(stack_phys);
-
-  for (int j = 0; j < MISC_PAGE_CNT; j++) {
-    if (frames[j].addr == 0)
-      continue;
-    uint32_t addr = CODE_ADDR + 0x1000 * (j + 1);
-    unmap_kernel_page(victim_tree, addr);
-
-    free_frame(frames[j]);
-  }
 }

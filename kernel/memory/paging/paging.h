@@ -33,5 +33,7 @@ void map_kernel_page(uint32_t tree, uint32_t virt, phys_addr_t phys, uint32_t fl
 phys_addr_t unmap_kernel_page(uint32_t tree, uint32_t virt);
 uint32_t read_cr2(void);
 void write_cr3(uint32_t tree);
+void teardown_tree(uint32_t tree_addr);
+void teardown_root(uint32_t tree_addr);
 
 #endif
