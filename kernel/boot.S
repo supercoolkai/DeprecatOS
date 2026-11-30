@@ -13,6 +13,7 @@
 .set DISPLAY_DEPTH, 32
 .set RANDOM_FILLER, 0x67676767
 .set FILLER_SIZE, 8
+.set WP_BIT, (1 << 16)
 
 .section .multiboot, "a", @progbits
 .align 4
@@ -194,6 +195,12 @@ read_cr2:
   movl %cr2, %eax
   ret
 
+.global set_wp
+set_wp:
+  movl %cr0, %eax
+  orl $WP_BIT, %eax
+  movl %eax, %cr0
+  ret
 
 exc_noerr 0
 exc_noerr 1

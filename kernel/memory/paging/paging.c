@@ -308,6 +308,7 @@ void teardown_root(uint32_t tree_addr)
 
 void paging_init(MBIInfo *info)
 {
+  set_wp();
   if (pae_on)
   {
     uint64_t *kernel_pdpt = (uint64_t *)(uint32_t)alloc_frame().addr;
