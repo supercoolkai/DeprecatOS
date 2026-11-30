@@ -8,6 +8,7 @@ static uint32_t frame_bitmap[FRAME_BITMAP_LENGTH];
 extern char _ebss[];
 
 uint32_t mem_frames = 0;
+uint32_t free_frames = 0;
 
 static void mark_free_region(uint64_t base, uint64_t len, uint32_t type)
 {
@@ -21,6 +22,7 @@ static void mark_free_region(uint64_t base, uint64_t len, uint32_t type)
 
   for(uint64_t i = first; i < last; i++){
     mem_frames++;
+    free_frames++;
     frame_bitmap[i / 32] &= ~(1u << (i % 32));
   }
 }
@@ -36,8 +38,12 @@ void frame_alloc_init(const MBIInfo *info)
   mmap_walk(info, mark_free_region);
 
   uint32_t last = ((((uint32_t)_ebss) + 0xFFF) & ~0xFFFu) >> 12;
+  uint32_t tmp;
   for(uint32_t i = 0; i < last; i++) {
+    tmp = frame_bitmap[i / 32];
     frame_bitmap[i / 32] |= 1u << (i % 32);
+    if (tmp != frame_bitmap[i / 32])
+      free_frames--;
   }
 }
 
@@ -48,6 +54,7 @@ phys_addr_t alloc_frame(void)
       for (uint64_t b = 0; b < 32; b++) {
         if (((frame_bitmap[i] >> b) & 1) == 0) {
           frame_bitmap[i] |= 1u << b;
+          free_frames--;
           return (phys_addr_t){(i * 32 + b) * FRAME_SIZE_BYTES};
         }
       }
@@ -60,6 +67,11 @@ void free_frame(phys_addr_t addr)
 {
   uint64_t f = addr.addr >> 12;
 
+  uint32_t tmp = frame_bitmap[f / 32];
+
   frame_bitmap[f / 32] &= ~(1u << (f % 32));
+
+  if (tmp != frame_bitmap[f / 32])
+    free_frames++;
 }
 

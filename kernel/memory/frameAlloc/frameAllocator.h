@@ -9,6 +9,7 @@
 #define FRAME_SIZE_BYTES 4096
 
 extern uint32_t mem_frames;
+extern uint32_t free_frames;
 
 void frame_alloc_init(const MBIInfo *info);
 phys_addr_t alloc_frame(void);
