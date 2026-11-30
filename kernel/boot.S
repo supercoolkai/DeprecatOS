@@ -1,6 +1,6 @@
 #include "gdt/segments.h"
 .set MB_MAGIC,    0x1BADB002
-.set MB_FLAGS,    0x6
+.set MB_FLAGS,    0x7
 .set MB_CHECKSUM, -(MB_MAGIC + MB_FLAGS)
 .set MB_HEADER_ADDR, 0
 .set MB_LOAD_ADDR, 0
