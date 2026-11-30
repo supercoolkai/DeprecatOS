@@ -8,6 +8,7 @@
 #include "drivers/keyboard/keyboard.h"
 #include "exceptions/exceptions.h"
 #include "memory/frameAlloc/frameAllocator.h"
+#include "memory/bootModule/bootModule.h"
 #include "memory/paging/paging.h"
 #include "memory/heap/kernelHeap.h"
 #include "process/scheduler/scheduler.h"
@@ -46,6 +47,10 @@ void mainInitScript(MBIInfo *info)
 
   kprintf(KPRINTF_GREEN "* " KPRINTF_RESET KPRINTF_WHITE "Initializing the frame allocator...         ");
   frame_alloc_init(info);
+  kprintf(KPRINTF_WHITE "[ " KPRINTF_RESET KPRINTF_GREEN "OK" KPRINTF_RESET KPRINTF_WHITE " ]\n");
+
+  kprintf(KPRINTF_GREEN "* " KPRINTF_RESET KPRINTF_WHITE "Reserving space for the boot modules...     ");
+  protect_boot_modules(info);
   kprintf(KPRINTF_WHITE "[ " KPRINTF_RESET KPRINTF_GREEN "OK" KPRINTF_RESET KPRINTF_WHITE " ]\n");
 
   kprintf(KPRINTF_GREEN "* " KPRINTF_RESET KPRINTF_WHITE "Initializing the paging controller...       ");

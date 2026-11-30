@@ -27,6 +27,40 @@ static void mark_free_region(uint64_t base, uint64_t len, uint32_t type)
   }
 }
 
+void mark_free_region_public(uint64_t base, uint64_t len)
+{
+  uint64_t first = ((base + 0xFFF) & ~0xFFFull) >> 12;
+  uint64_t last = min(((base + len) & ~0xFFFull) >> 12, FRAME_BITMAP_LENGTH * 32);
+  
+  if (!pae_on)
+    last = min(last, FRAME_BITMAP_LENGTH_NO_PAE * 32);
+  
+  uint32_t tmp;
+  for(uint64_t i = first; i < last; i++){
+    tmp = frame_bitmap[i / 32];
+    frame_bitmap[i / 32] &= ~(1u << (i % 32));
+    if (tmp != frame_bitmap[i / 32])
+      free_frames++;
+  }
+}
+
+void mark_used_region(uint64_t base, uint64_t len)
+{
+  uint64_t first = base >> 12;
+  uint64_t last = min((base + len + 0xFFF) >> 12, FRAME_BITMAP_LENGTH * 32);
+
+  if (!pae_on)
+    last = min(last, FRAME_BITMAP_LENGTH_NO_PAE * 32);
+
+  uint32_t tmp;
+  for(uint64_t i = first; i < last; i++){
+    tmp = frame_bitmap[i / 32];
+    frame_bitmap[i / 32] |= (1u << (i % 32));
+    if (tmp != frame_bitmap[i / 32])
+      free_frames--;
+  }
+}
+
 void frame_alloc_init(const MBIInfo *info)
 {
   for (uint32_t i = 0; i < FRAME_BITMAP_LENGTH; i++){

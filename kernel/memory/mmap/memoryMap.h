@@ -3,6 +3,8 @@
 
 #include <stdint.h>
 
+#define MBI_HAS_MODULES_BIT (1 << 3)
+
 typedef struct 
 {
   uint32_t flags;
