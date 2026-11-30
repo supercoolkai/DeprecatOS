@@ -23,9 +23,11 @@ done < <((
   find etc/lib -name '*.c'
 ) | sort)
 
+mkdir -p disk_root/bin/
+
 ld -m elf_i386 -T user/shell/shell.ld build/crt0.o \
-  "${user_objs[@]}" -o build/shell.elf
-objcopy -O binary build/shell.elf build/shell.bin
+  "${user_objs[@]}" -o disk_root/bin/depsh
+objcopy --set-section-flags .bss=alloc,load,contents -O binary disk_root/bin/depsh build/shell.bin
 
 cmake --build build
 
