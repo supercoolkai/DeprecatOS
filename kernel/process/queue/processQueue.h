@@ -7,7 +7,7 @@
 
 #define PQUEUE_SIZE_ELEMENTS 256
 
-typedef struct {
+typedef struct Process{
   uint32_t esp;
   uint32_t stack_addr;
   uint32_t malloc_addr;
@@ -16,6 +16,11 @@ typedef struct {
 
   uint32_t tree_addr;
   uint32_t grown_pages;
+  
+  uint32_t pid;
+  struct Process *next;
+
+  uint32_t parent_pid; // NOTE: This is gonna be unused until i add fork() btw
 } Process;
 
 void pqueue_init(void);

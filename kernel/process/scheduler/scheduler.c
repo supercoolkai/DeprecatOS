@@ -1,6 +1,5 @@
 #include "process/scheduler/scheduler.h"
 #include "kprintf/kprintf.h"
-#include "process/queue/processQueue.h"
 #include "memory/heap/kernelHeap.h"
 #include "gdt/tssController.h"
 #include "drivers/fb/fbController.h"
@@ -10,17 +9,27 @@
 #include "drivers/serial/serialController.h"
 #include "gdt/segments.h"
 #include "memory/boundaries/boundaries.h"
+#include "exceptions/exceptions.h"
 #include "errors.h"
 #include <stddef.h>
 
 static Process *current;
+Process *proc_head;
+
+static uint32_t curr_pid = 1;
 
 void scheduler_init(void)
 {
   Process *p = kmalloc(sizeof(Process));
   p->malloc_addr = 0;
   p->tree_addr = kernel_tree;
+  p->pid = curr_pid;
+  curr_pid++;
   current = p;
+  
+  p->next = proc_head;
+  p->parent_pid = 0;
+  proc_head = p;
 }
 
 uint32_t schedule(uint32_t esp)
@@ -60,6 +69,13 @@ static Process *create_proc_no_forgery(void)
   p->malloc_addr = stackAlloc;
   p->tree_addr = kernel_tree;
   p->grown_pages = 0;
+  p->pid = curr_pid;
+  curr_pid++;
+
+  p->next = proc_head;
+  proc_head = p;
+  
+  p->parent_pid = 0;
 
   return p;
 }
@@ -129,9 +145,7 @@ uint32_t kill_current(void)
   kprintf(KPRINTF_YELLOW "\nATTEMPTING PKILL\n" KPRINTF_RESET);
 
   if (pqueue_is_empty()){
-    kprintf(KPRINTF_RED "\nEPIC PKILL FAIL\n" KPRINTF_RESET);
-    kfree((void *)0x00000000);
-    return SYSCALL_ERROR; // No bueno but this prolly wont happen so its ok
+    panic("\nEPIC PKILL FAIL\n");
   }
 
   Process *victim = current; 
@@ -140,14 +154,24 @@ uint32_t kill_current(void)
 
   current = next;
 
-
-
   if(current->malloc_addr != 0)
     tss_set_esp(current->malloc_addr + STACK_SIZE);
 
   teardown_tree(victim->tree_addr);
   write_cr3(current->tree_addr);
   teardown_root(victim->tree_addr);
+
+  if (proc_head == victim){
+    proc_head = victim->next;
+  }
+  else{
+    Process *curr_walk = proc_head;
+    while (curr_walk->next != victim) {
+      curr_walk = curr_walk->next;
+    }
+
+    curr_walk->next = victim->next;
+  }
 
   kfree((void *) (victim->malloc_addr));
 
@@ -175,4 +199,31 @@ uint32_t get_curr_grown_pages(void)
 void inc_curr_grown_pages(void)
 {
   current->grown_pages++;
+}
+
+uint32_t get_current_pid(void)
+{
+  return current->pid;
+}
+
+bool find_process(uint32_t pid, Process **p_out)
+{ 
+  Process *curr_walk = proc_head;
+  while (curr_walk && curr_walk->pid != pid) {
+    curr_walk = curr_walk->next;
+  }
+
+  if (!curr_walk) {
+    return false; // NOTE: Caller better know that it returns a null pointer
+  }
+  
+  *p_out = curr_walk;
+
+  return true;
+}
+
+bool find_pid(uint32_t pid)
+{
+  Process *throwaway;
+  return find_process(pid, &throwaway);
 }

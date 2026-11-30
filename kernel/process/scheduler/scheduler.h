@@ -5,6 +5,7 @@
 #ifndef __ASSEMBLER__
 #include <stdint.h>
 #include "memory/boundaries/boundaries.h"
+#include "process/queue/processQueue.h"
 #endif
 
 #define KERNEL_FRAME_SIZE 52
@@ -20,6 +21,8 @@
 
 #define PROCESS_GROWTH_DENOM 4
 
+extern Process *proc_head;
+
 #ifndef __ASSEMBLER__
 uint32_t schedule(uint32_t esp);
 void scheduler_init(void);
@@ -30,6 +33,9 @@ struct region_row *get_current_rows(void);
 uint32_t get_current_tree(void);
 uint32_t get_curr_grown_pages(void);
 void inc_curr_grown_pages(void);
+uint32_t get_current_pid(void);
+bool find_process(uint32_t pid, Process **p_out);
+bool find_pid(uint32_t pid);
 
 #endif
 
