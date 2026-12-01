@@ -4,7 +4,7 @@
 
 | symbol | value | meaning |
 |---|---|---|
-| `KERNEL_CEILING` | `0x40000000` | top of kernel identity region (1 GiB) |
+| `KERNEL_END` | `0x40000000` | top of kernel identity region (1 GiB) |
 | heap_start | `0x400000` | kernel heap base (grows up toward ceiling) |
 | heap_end (init) | `0x401000` | one page; doubles on growth |
 | `CODE_ADDR` | `KERNEL_CEILING` | user code load address |
@@ -36,6 +36,23 @@ a header representing a block (a dynamic amount of allocated memory), the fields
  - `uint32_t size`: the size of allocated memory (excluding the BlockHeader struct size)
  - `uint32_t is_free`: a "bool" representing whether or not it is free. 1 = free, 0 = used
 
+### `phys_addr_t` in `kernel/memory/structs/physAddr.h`
+a wrapper of a `uint64_t` representing a physical address in order to prevent accidentally truncating or extending physical addresses. fields being:
+ - `uint64_t addr`: the address stored in the wrapper
+
+### `region_row` in `kernel/memory/boundaries/boundaries.h`
+a struct basically attaching flags to a reserved region of memory, fields being:
+ - `uint64_t addr_lo`: the low address of the region (inclusive)
+ - `uint64_t addr_hi`: the high address of the region (exclusive)
+ - `uint32_t flags`: the flags of the region, using the flags defined in `paging.h`
+
+### `module_entry` in `kernel/memory/bootModule/bootModule.h`
+a struct describing a GRUB module entry, fields being (all the addresses are physical btw):
+ - `uint32_t start`: the start of the entry's data (inclusive)
+ - `uint32_t end`: the end of the entry's data (exclusive) 
+ - `uint32_t string_addr`: the address of the entry's string that's attached to it
+ - `uint32_t reserved`: reserved field, unused
+
 ## overview
 contains all things to do with memory management in the kernel.
 
@@ -49,4 +66,10 @@ manages the frame allocation, allowing any other function to allocate a frame of
 manages paging, currently only allows mapping kernel pages. takes a virtual memory address and a physical memory address, alongside flags which contain information about the page being mapped
 
 ### `heap`:
-KERRently only supports kmallocs. overall attempts to find the first available BlockHeader which is large enough for that size and splits it into only as much memory as required (in order to prevent unused space)
+KERRently only supports kmallocs (as it's called the `kernelHeap`, after all). overall attempts to find the first available BlockHeader which is large enough for that size and splits it into only as much memory as required (in order to prevent unused space)
+
+### `bootModule`:
+has two jobs: protects/releases the memory regions where the boot modules are stored, and also maps/unmaps a scratch page for installing the modules at a given physical address.
+
+### `boundaries`:
+defines the boundaries of the kernel, like `kernel_ceiling` (being `KERNEL_END` but excluding reserved areas at the top of the kernel-GB). also can check whether a given `base`/`len` pair is in bounds of a given `region_row`
