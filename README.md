@@ -64,14 +64,14 @@ this is a **hobby OS**, expect crashes, incomplete features, and broken changes 
 - e2fsprogs (with mke2fs -d support)
 
 ## how to setup filesystem on a VM
-the filesystem (updated with *mkdish.sh*) uses a directory called `disk_root` as its root directory. since it's not in this git repository, you must create it yourself using:
-`mkdir -p disk_root` 
-while in the project's main directory. then, you can add files of your choice onto it. afterwards, finally run:  `./rebuild.sh` and `./mkdisk.sh`
+run:  `./rebuild.sh` and `./mkdisk.sh` (optionally). you can also compile the files manually into an ISO image and that'd be good enough.
+
+then, run the built ISO image on a VM of your choice (but when creating the disk, you should follow the instructions from the first paragraph of *how to run on real hardware*), or just use `./run.sh`
 
 ## how to run on real hardware
 create an ext2 filesystem on any partition and label it "deprecatOS". it is case sensitive so be careful. `dir_index` must be disabled, and make the block size 4 KiB. Also partition type has to be 0x83 in an MBR table
 
-Run `./rebuild.sh` and copy everything in the newly-created `disk_root/` directory into the partition you want to boot the OS on. they ARE necessary, plus you need it to get the OS image anyway
+run `./rebuild.sh` or compile the files manually into an ISO image
 
 then, boot from the iso on legacy or whatever 
 
