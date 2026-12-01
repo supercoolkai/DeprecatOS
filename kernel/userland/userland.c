@@ -155,15 +155,15 @@ void userland_init(void)
     rows[i] = (struct region_row) {0, 0, 0};
   }
 
-  rows[CODE_ROW_POS] = (struct region_row) {CODE_BOTTOM, // image row
-    CODE_TOP,
-    PAGE_PRESENT | PAGE_RW | PAGE_USER};
   rows[STACK_ROW_POS] = (struct region_row) {STACK_BOTTOM, // stack row 
     STACK_TOP,
     PAGE_PRESENT | PAGE_RW | PAGE_USER | PAGE_GROWABLE | PAGE_NX};
   rows[HEAP_ROW_POS] = (struct region_row) {HEAP_BOTTOM, // heap row 
     HEAP_TOP,
     PAGE_PRESENT | PAGE_RW | PAGE_USER | PAGE_GROWABLE | PAGE_NX};
+  rows[MISC_ROW_POS] = (struct region_row) {CODE_BOTTOM, // image row
+    CODE_TOP,
+    PAGE_PRESENT | PAGE_RW | PAGE_USER};
 
   create_user_process(CODE_BOTTOM, STACK_TOP, rows, tree_addr);
 
