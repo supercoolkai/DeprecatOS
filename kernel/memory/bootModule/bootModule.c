@@ -1,6 +1,17 @@
 #include "memory/bootModule/bootModule.h"
 #include "memory/frameAlloc/frameAllocator.h"
 #include "memory/mmap/memoryMap.h"
+#include "memory/paging/paging.h"
+#include "memory/boundaries/boundaries.h"
+#include "memory/structs/physAddr.h"
+
+static uint32_t scratch_page_virt;
+
+void modules_init(void)
+{
+  scratch_page_virt = kernel_ceiling - PAGE_SIZE;
+  kernel_ceiling = scratch_page_virt;
+}
 
 void protect_boot_modules(MBIInfo *info)
 {
@@ -29,6 +40,20 @@ void protect_boot_modules(MBIInfo *info)
   }
 }
 
+uint32_t map_module_scratch_page(uint32_t phys)
+{
+  map_kernel_page(kernel_tree, 
+                  scratch_page_virt, 
+                  (phys_addr_t){(uint64_t)(phys & ~0xFFFu)},
+                  PAGE_PRESENT | PAGE_RW | PAGE_NX);
+
+  return scratch_page_virt + (phys & 0xFFF);
+}
+
+void unmap_module_scratch_page(void)
+{
+  unmap_kernel_page(kernel_tree, scratch_page_virt);
+}
 
 void release_boot_modules(MBIInfo *info)
 {

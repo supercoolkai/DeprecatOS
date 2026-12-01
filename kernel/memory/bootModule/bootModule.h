@@ -13,5 +13,8 @@ struct module_entry {
 
 void protect_boot_modules(MBIInfo *info);
 void release_boot_modules(MBIInfo *info);
+uint32_t map_module_scratch_page(uint32_t phys);
+void unmap_module_scratch_page(void);
+void modules_init(void);
 
 #endif

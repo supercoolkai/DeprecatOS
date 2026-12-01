@@ -11,6 +11,7 @@
 static const char *skeleton_dirs[] = {
   "/etc/journal", // NOTE: hint hint
   "/mnt",
+  "/bin",
 };
 
 static const uint32_t skeleton_dirs_len = sizeof(skeleton_dirs) / sizeof(skeleton_dirs[0]);
