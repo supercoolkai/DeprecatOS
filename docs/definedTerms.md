@@ -32,6 +32,12 @@
 
 #### **BLUE** *(etc/lib/colors/colors.h)*
 
+#### **BOOT_MODULE_H** *(kernel/memory/bootModule/bootModule.h)*
+
+#### **BOOT_MODULE_INSTALL_H** *(kernel/fs/bootModuleInstall/bootModuleInstall.h)*
+
+#### **BOUNDARIES_H** *(kernel/memory/boundaries/boundaries.h)*
+
 #### **BSY_BIT** *(kernel/drivers/disk/ata.h)*
 
 #### **BUF_CAP** *(user/shell/shell.c)*
@@ -40,7 +46,11 @@
 
 #### **BYTES_PER_SECTOR** *(kernel/drivers/disk/ata.h)*
 
-#### **CODE_ADDR** *(kernel/userland/userland.h)*
+#### **CODE_BOTTOM** *(kernel/userland/userland.h)*
+
+#### **CODE_ROW_POS** *(kernel/userland/userland.h)*
+
+#### **CODE_TOP** *(kernel/userland/userland.h)*
 
 #### **COL_OFFSET** *(user/app/dinv/dinv.c)*
 
@@ -53,6 +63,8 @@
 #### **COMMAND_IO_OFF** *(kernel/drivers/disk/ata.h)*
 
 #### **CP_H** *(user/app/depsh/cmds/cp.h)*
+
+#### **CPU_H** *(kernel/cpu/cpu.h)*
 
 #### **CTRL_KEY_DELETE** *(etc/lib/keys/ctrlkeys.h)*
 
@@ -132,7 +144,11 @@
 
 #### **ECHO_TRUNC_FLAG** *(user/app/depsh/cmds/echo.c)*
 
+#### **EFER_REGISTER_N** *(kernel/cpu/cpu.h)*
+
 #### **EMPTY_BLOCK** *(kernel/errors.h)*
+
+#### **ENTRY_NX** *(kernel/memory/paging/paging.h)*
 
 #### **EPOCH_TO_DATE_H** *(etc/lib/epochToDate/epochToDate.h)*
 
@@ -162,6 +178,8 @@
 
 #### **FRAME_BITMAP_LENGTH** *(kernel/memory/frameAlloc/frameAllocator.h)*
 
+#### **FRAME_BITMAP_LENGTH_NO_PAE** *(kernel/memory/frameAlloc/frameAllocator.h)*
+
 #### **FRAME_CS_INDEX_EXCEPTION** *(kernel/exceptions/exceptions.h)*
 
 #### **FRAME_CS_INDEX** *(kernel/process/scheduler/scheduler.h)*
@@ -188,7 +206,13 @@
 
 #### **GENERAL_ERROR** *(kernel/errors.h)*
 
+#### **GLYPH_CORNER** *(user/app/depsh/cmds/lsblk.c)*
+
+#### **GLYPH_DASH** *(user/app/depsh/cmds/lsblk.c)*
+
 #### **GLYPH_HEIGHT** *(kernel/drivers/fb/fbController.h)*
+
+#### **GLYPH_TEE** *(user/app/depsh/cmds/lsblk.c)*
 
 #### **GLYPH_WIDTH** *(kernel/drivers/fb/fbController.h)*
 
@@ -198,11 +222,21 @@
 
 #### **HALT_H** *(user/app/depsh/cmds/halt.h)*
 
+#### **HEAP_BOTTOM** *(kernel/userland/userland.h)*
+
+#### **HEAP_CAP** *(kernel/userland/userland.h)*
+
 #### **HEAP_END_MIN** *(kernel/memory/heap/kernelHeap.h)*
+
+#### **HEAP_ROW_POS** *(kernel/userland/userland.h)*
 
 #### **HEAP_START** *(kernel/memory/heap/kernelHeap.h)*
 
+#### **HEAP_TOP** *(kernel/userland/userland.h)*
+
 #### **HEXPRINTER_H** *(etc/kernel/hex/hexPrinter.h)*
+
+#### **HIGH_CPUID_LEAF_TEST** *(kernel/cpu/cpu.h)*
 
 #### **HISTORY_CAP** *(user/shell/shell.c)*
 
@@ -240,11 +274,13 @@
 
 #### **IS_PRINTING_FLAG** *(etc/kernel/kprintf/kprintf.c)*
 
-#### **KERNEL_CEILING** *(kernel/memory/paging/paging.h)*
-
 #### **KERNEL_CODE_SEGMENT_SEL** *(kernel/gdt/segments.h)*
 
 #### **KERNEL_DATA_SEGMENT_SEL** *(kernel/gdt/segments.h)*
+
+#### **KERNEL_DIR_SELF_POINT** *(kernel/memory/paging/paging.h)*
+
+#### **KERNEL_END** *(kernel/memory/boundaries/boundaries.h)*
 
 #### **KERNEL_FRAME_SIZE** *(kernel/process/scheduler/scheduler.h)*
 
@@ -322,7 +358,11 @@
 
 #### **LOOKUP_MODE** *(kernel/fs/block/blockController.h)*
 
+#### **LSBLK_H** *(user/app/depsh/cmds/lsblk.h)*
+
 #### **MAGENTA** *(etc/lib/colors/colors.h)*
+
+#### **MALLOC_H** *(user/ulib/malloc/malloc.h)*
 
 #### **MAX_COMP_LEN** *(etc/lib/strlen/strlen.h)*
 
@@ -336,7 +376,11 @@
 
 #### **MAX_POLL_REPEAT** *(kernel/drivers/disk/ata.h)*
 
+#### **MAX_ROWS** *(kernel/memory/boundaries/boundaries.h)*
+
 #### **MAX_SYMLINK_LEN** *(kernel/fs/ext2/directoryController.c)*
+
+#### **MBI_HAS_MODULES_BIT** *(kernel/memory/mmap/memoryMap.h)*
 
 #### **MBR_SIZE** *(kernel/drivers/disk/partition.h)*
 
@@ -358,19 +402,43 @@
 
 #### **MV_H** *(user/app/depsh/cmds/mv.h)*
 
+#### **NAME_COL_WIDTH** *(user/app/depsh/cmds/lsblk.c)*
+
 #### **NAME_LEN** *(kernel/fs/ext2/directoryController.h)*
 
 #### **NIEN_BIT** *(kernel/drivers/disk/ata.h)*
 
 #### **NO_PERMISSION_MASK** *(kernel/fs/ext2/directoryController.h)*
 
+#### **NX_BIT** *(kernel/cpu/cpu.h)*
+
+#### **NX_CPUID_LEAF** *(kernel/cpu/cpu.h)*
+
+#### **NXE_BIT** *(kernel/cpu/cpu.h)*
+
 #### **ORANGE** *(etc/lib/colors/colors.h)*
 
+#### **PAE_BIT** *(kernel/cpu/cpu.h)*
+
+#### **PAE_ENTRY_ADDR_MASK** *(kernel/memory/paging/paging.h)*
+
+#### **PAE_SHARED_DIR** *(kernel/memory/paging/paging.h)*
+
+#### **PAE_WINDOW_BASE** *(kernel/memory/paging/paging.h)*
+
+#### **PAE_WINDOW_DIR** *(kernel/memory/paging/paging.h)*
+
 #### **PAGE_FAULT_VECTOR** *(kernel/exceptions/exceptions.h)*
+
+#### **PAGE_GROWABLE** *(kernel/memory/paging/paging.h)*
+
+#### **PAGE_NX** *(kernel/memory/paging/paging.h)*
 
 #### **PAGE_PRESENT** *(kernel/memory/paging/paging.h)*
 
 #### **PAGE_RW** *(kernel/memory/paging/paging.h)*
+
+#### **PAGE_SIZE** *(kernel/memory/paging/paging.h)*
 
 #### **PAGE_USER** *(kernel/memory/paging/paging.h)*
 
@@ -442,6 +510,16 @@
 
 #### **PCI_VENDOR_CHECK_OFFSET** *(kernel/drivers/disk/pci/pci.h)*
 
+#### **PDPT_ENTRY_OFFSET** *(kernel/memory/paging/paging.h)*
+
+#### **PDPT_SELF_POINT_AMT** *(kernel/memory/paging/paging.h)*
+
+#### **PDPT_SELF_POINT_BASE** *(kernel/memory/paging/paging.h)*
+
+#### **PDPT_SIZE** *(kernel/memory/paging/paging.h)*
+
+#### **PHYS_ADDR_H** *(kernel/memory/structs/physAddr.h)*
+
 #### **PIC1_CMD** *(kernel/idt/idtController.h)*
 
 #### **PIC1_DATA** *(kernel/idt/idtController.h)*
@@ -465,6 +543,10 @@
 #### **PORT_IO_H** *(etc/kernel/portio/portio.h)*
 
 #### **PQUEUE_SIZE_ELEMENTS** *(kernel/process/queue/processQueue.h)*
+
+#### **PREFERRED_CPUID_LEAF** *(kernel/cpu/cpu.h)*
+
+#### **PROCESS_GROWTH_DENOM** *(kernel/process/scheduler/scheduler.h)*
 
 #### **PROCESSQUEUE_H** *(kernel/process/queue/processQueue.h)*
 
@@ -516,6 +598,8 @@
 
 #### **SCHEDULER_H** *(kernel/process/scheduler/scheduler.h)*
 
+#### **SECTOR_BYTES** *(user/app/depsh/cmds/lsblk.c)*
+
 #### **SECTOR_COUNT_OFF** *(kernel/drivers/disk/ata.h)*
 
 #### **SEGMENTS_H** *(kernel/gdt/segments.h)*
@@ -524,9 +608,21 @@
 
 #### **SERIAL_CONTROLLER_H** *(kernel/drivers/serial/serialController.h)*
 
-#### **STACK_ADDR** *(kernel/userland/userland.h)*
+#### **SIZE_COL_WIDTH** *(user/app/depsh/cmds/lsblk.c)*
+
+#### **SKELETON_H** *(kernel/fs/skeleton/skeleton.h)*
+
+#### **STACK_BOTTOM** *(kernel/userland/userland.h)*
+
+#### **STACK_CAP** *(kernel/userland/userland.h)*
+
+#### **STACK_HEAP_GAP** *(kernel/userland/userland.h)*
+
+#### **STACK_ROW_POS** *(kernel/userland/userland.h)*
 
 #### **STACK_SIZE** *(kernel/process/scheduler/scheduler.h)*
+
+#### **STACK_TOP** *(kernel/userland/userland.h)*
 
 #### **STATUS_OFF** *(kernel/drivers/disk/ata.h)*
 
@@ -559,6 +655,10 @@
 #### **SYS_GET_CURSOR** *(user/sys/syscall.c)*
 
 #### **SYS_GET_EPOCH** *(user/sys/syscall.c)*
+
+#### **SYS_GET_FS_STAT** *(user/sys/syscall.c)*
+
+#### **SYS_GET_HEAP_ROW** *(user/sys/syscall.c)*
 
 #### **SYS_GET_SCREEN_DIMS** *(user/sys/syscall.c)*
 
@@ -642,13 +742,15 @@
 
 #### **USER_DATA_SEGMENT_SEL** *(kernel/gdt/segments.h)*
 
+#### **USER_END** *(kernel/memory/boundaries/boundaries.h)*
+
 #### **USER_FRAME_SIZE** *(kernel/process/scheduler/scheduler.h)*
 
 #### **USERLAND_H** *(kernel/userland/userland.h)*
 
-#### **USER_SPACE_END** *(kernel/userland/userland.h)*
-
 #### **WHITE** *(etc/lib/colors/colors.h)*
+
+#### **WINDOW_BASE** *(kernel/memory/paging/paging.h)*
 
 #### **WORDS_PER_BLK** *(kernel/fs/block/blockController.h)*
 
