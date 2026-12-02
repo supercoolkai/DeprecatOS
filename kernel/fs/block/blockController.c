@@ -1623,6 +1623,81 @@ uint32_t truncate_inode(struct fs_info *fs, uint32_t inode_n, uint32_t new_size,
   return INODE_WRITE_SUCCESS;
 }
 
+
+uint32_t read_from_offset(struct fs_info *fs, struct ext2_inode inode, uint8_t *buf, uint32_t offset, uint32_t length)
+{
+  if (inode.size_lo < ((uint64_t) offset) + ((uint64_t) length))
+    return INODE_ERROR;
+
+  uint8_t *scratch = kmalloc(BLOCK_SIZE);
+  if (!((uint32_t)scratch))
+    return INODE_ERROR;
+  uint32_t start_block_n;
+  uint32_t start_block_off = offset / BLOCK_SIZE;
+  uint32_t result = map_file_block(fs, &inode,start_block_off, LOOKUP_MODE, &start_block_n, NULL);
+  uint32_t first_block_off = offset % BLOCK_SIZE;
+  uint32_t bytes_left = length;
+  if (result == EMPTY_BLOCK){
+    for (uint32_t i = 0; i < BLOCK_SIZE; i++)
+      scratch[i] = 0;
+    
+    uint32_t i = 0;
+    while (bytes_left > 0 && i < BLOCK_SIZE - first_block_off){
+      buf[i] = scratch[i];
+      i++;
+      bytes_left--;
+    }
+  }
+  else if (result != INODE_WRITE_SUCCESS){
+    kfree(scratch);
+    return INODE_ERROR;
+  }
+  else {
+    read_block(fs, start_block_n, (uint16_t *) scratch);
+
+    for (uint32_t i = first_block_off; i < BLOCK_SIZE && bytes_left > 0; i++) {
+      buf[i - first_block_off] = scratch[i];
+      bytes_left--;
+    }
+  }
+
+  if (!bytes_left){
+    kfree(scratch);
+    return INODE_WRITE_SUCCESS;
+  }
+
+  uint32_t buf_off = BLOCK_SIZE - first_block_off;
+  uint32_t curr_block_n = 1;
+  uint32_t curr_blk;
+  while (bytes_left) {
+    result = map_file_block(fs, &inode, start_block_off + curr_block_n, LOOKUP_MODE, &curr_blk, NULL);
+
+    if (result == EMPTY_BLOCK){
+      for (uint32_t i = 0; i < min(BLOCK_SIZE, bytes_left); i++)
+        buf[i + buf_off] = 0;
+    }
+    else if (result != INODE_WRITE_SUCCESS){
+      kfree(scratch);
+      return INODE_ERROR;
+    }
+    else {
+      read_block(fs, curr_blk, (uint16_t *) scratch);
+
+      for (uint32_t i = 0; i < min(BLOCK_SIZE, bytes_left); i++) {
+        buf[i + buf_off] = scratch[i];
+      }
+    }
+
+    buf_off += min(BLOCK_SIZE, bytes_left);
+    bytes_left -= min(BLOCK_SIZE, bytes_left);
+    curr_block_n++;
+  }
+
+  kfree(scratch);
+  return INODE_WRITE_SUCCESS;
+}
+
+
 // NOTE: All the functions below are no longer used, kept just-in-case something
 // comes up in the future where these should be used
 
