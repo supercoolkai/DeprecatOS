@@ -1,14 +1,36 @@
 #ifndef ERRORS_H
 #define ERRORS_H
 
+#include <stdint.h>
+
+// userland stuff
 #define SYSCALL_ERROR 0xFFFFFFFF
-#define BLOCK_ERROR 0
-#define INODE_ERROR 1 // ahahaha get it because inodes start at 1
+
+//general stuff
 #define GENERAL_ERROR 0xFFFFFFFF
 
-// i know this says errors.h but idk where else 
+// FS stuff
+#define BLOCK_ERROR 0
+#define INODE_ERROR 1 // ahahaha get it because inodes start at 1
+// NOTE: i know this says errors.h but idk where else 
 // to put this lol
 #define INODE_WRITE_SUCCESS 0x11111111
 #define EMPTY_BLOCK 0x22222222
+
+
+// ELF stuff
+#define ELF_NO_FILE_ERROR 2
+#define ELF_ENTRY_SIZE_TOO_LOW 32 //ahaha because entry size is 32 get it
+#define ELF_PROGRAM_HEADERS_NOT_IN_FILE 0x10101010
+#define ELF_KMALLOC_FAILED 4
+
+#define ELF_OUTSIDE_IMAGE_RANGE 0xF9F9F9F9
+#define ELF_ADDR_WRAPS 0xFAFAFAFA
+#define ELF_FILE_BYTES_NOT_IN_FILE 0xFBFBFBFB
+#define ELF_TOO_MANY_LOAD_SEGMENTS 0xFCFCFCFC
+#define ELF_SEGMENTS_OVERLAP 0xFDFDFDFD
+#define ELF_FILE_SIZE_OVER_MEM_SIZE 0xFEFEFEFE
+
+#define ELF_GENERAL_SUCCESS 0xABACADAB//ra
 
 #endif
