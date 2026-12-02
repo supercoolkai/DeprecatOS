@@ -2,6 +2,7 @@
 #define ELF_BOUNDARIES_H
 
 #include <stdint.h>
+#include "memory/boundaries/boundaries.h"
 
 // NOTE: structs are taken from the ELF spec
 // Respectively Elf32_Ehdr and Elf32_Phdr
@@ -34,6 +35,14 @@ struct elf_program_header {
   uint32_t p_align;
 }__attribute__((packed));
 
+
+struct elf_segment_file
+{
+  uint32_t segment_bytes_start;
+  uint32_t file_sz;
+};
+
+uint32_t check_elf_safe(const char *path, struct region_row *rows_out, struct elf_segment_file *files_out, uint32_t *entry_addr_out);
 
 
 #endif
