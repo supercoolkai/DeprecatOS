@@ -37,5 +37,6 @@ void set_wp(void);
 void teardown_tree(uint32_t tree_addr);
 void teardown_root(uint32_t tree_addr);
 bool make_proc_tree(uint32_t *tree_out);
+bool change_page_flags(uint32_t tree_addr, uint32_t virt, uint32_t flags);
 
 #endif

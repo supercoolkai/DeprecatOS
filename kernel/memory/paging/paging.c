@@ -373,6 +373,70 @@ bool make_proc_tree(uint32_t *tree_out)
   return true;
 }
 
+bool change_page_flags(uint32_t tree_addr, uint32_t virt, uint32_t flags)
+{
+  if (pae_on){
+    uint64_t *pdpt = (uint64_t *)tree_addr;
+
+    uint8_t pdpt_entry = virt >> PDPT_ENTRY_OFFSET;
+    if (!(pdpt[pdpt_entry] & PAGE_PRESENT))
+      return false;
+
+    uint64_t *dir = (uint64_t *)((uint32_t)(pdpt[pdpt_entry] & PAE_ENTRY_ADDR_MASK));
+    uint64_t di = (virt >> 21) & 0x1FF;
+
+    if(!(dir[di] & PAGE_PRESENT))
+      return false;
+
+    uint64_t *table;
+    
+    if (!window_usable)
+      table = (uint64_t *)((uint32_t)(dir[di] & PAE_ENTRY_ADDR_MASK));
+    else
+      table = (uint64_t *)((PAE_WINDOW_BASE + ((virt >> 21) * 0x1000)));
+
+    uint64_t ti = (virt >> 12) & 0x1FF;
+
+    if(!(table[ti] & PAGE_PRESENT))
+      return false;
+
+    phys_addr_t phys = {table[ti] & PAE_ENTRY_ADDR_MASK};
+
+    uint64_t to_or = flags;
+    if (nx_on && flags & PAGE_NX)
+      to_or |= ENTRY_NX;
+
+    table[ti] = phys.addr | to_or;
+
+    __asm__ volatile ("invlpg (%0)" :: "r"(virt) : "memory");
+  }
+  else{
+    uint32_t *dir = (uint32_t *)tree_addr;
+    uint32_t di = virt >> 22;
+
+    if(!(dir[di] & PAGE_PRESENT))
+      return false;
+
+    uint32_t *table;
+    if (!window_usable)
+      table = (uint32_t *)(dir[di] & ~0xFFFu);
+    else
+      table = (uint32_t *)(WINDOW_BASE + ((virt >> 22) * 0x1000));
+    
+    uint32_t ti = (virt >> 12) & 0x3FF;
+
+    if(!(table[ti] & PAGE_PRESENT))
+      return false;
+
+    uint32_t phys = table[ti] & ~0xFFFu;
+
+    table[ti] = phys | flags;
+
+    __asm__ volatile ("invlpg (%0)" :: "r"(virt) : "memory");
+  }
+  return true;
+}
+
 void paging_init(MBIInfo *info)
 {
   set_wp();
