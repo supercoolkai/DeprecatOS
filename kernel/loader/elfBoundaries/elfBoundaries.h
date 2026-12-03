@@ -4,6 +4,11 @@
 #include <stdint.h>
 #include "memory/boundaries/boundaries.h"
 
+#define PH_LOAD_TYPE 1
+
+#define ELF_WRITE_FLAG (1 << 1)
+#define ELF_EXECUTE_FLAG 1
+
 // NOTE: structs are taken from the ELF spec
 // Respectively Elf32_Ehdr and Elf32_Phdr
 
