@@ -36,5 +36,6 @@ void write_cr3(uint32_t tree);
 void set_wp(void);
 void teardown_tree(uint32_t tree_addr);
 void teardown_root(uint32_t tree_addr);
+bool make_proc_tree(uint32_t *tree_out);
 
 #endif

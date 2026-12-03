@@ -306,6 +306,73 @@ void teardown_root(uint32_t tree_addr)
   }
 }
 
+bool make_proc_tree(uint32_t *tree_out)
+{
+  if(pae_on) {
+    phys_addr_t frame_addr = alloc_frame();
+    if (!frame_addr.addr || frame_addr.addr >= HEAP_START){
+      if (frame_addr.addr)
+        free_frame(frame_addr);
+      return false;
+    }
+    uint64_t *pdpt = (uint64_t*)(uint32_t)frame_addr.addr;
+
+    pdpt[PAE_SHARED_DIR] = ((uint64_t *) kernel_tree)[PAE_SHARED_DIR];
+    
+    for (uint32_t i = PAE_SHARED_DIR + 1; i < PDPT_SIZE / sizeof(uint64_t); i++) {
+      frame_addr = alloc_frame();
+      if (!frame_addr.addr || frame_addr.addr >= HEAP_START){
+        if (frame_addr.addr)
+          free_frame(frame_addr);
+        for (uint32_t j = PAE_SHARED_DIR + 1; j < i; j++)
+          free_frame((phys_addr_t){pdpt[j] & PAE_ENTRY_ADDR_MASK});
+        free_frame((phys_addr_t){(uint32_t) pdpt});
+        return false;
+      }
+
+      pdpt[i] = frame_addr.addr;
+
+      for (uint32_t a = pdpt[i]; a < pdpt[i] + FRAME_SIZE_BYTES; a+=sizeof(uint32_t)) {
+        *(uint32_t *)a = 0;
+      }
+
+      pdpt[i] |= PAGE_PRESENT;
+    }
+
+    uint64_t *window_dir = (uint64_t *)((uint32_t)(pdpt[PAE_WINDOW_DIR] & PAE_ENTRY_ADDR_MASK));
+    for (int i = PDPT_SELF_POINT_BASE; i < PDPT_SELF_POINT_BASE + PDPT_SELF_POINT_AMT; i++) {
+      uint64_t *dir = (uint64_t *)((uint32_t) pdpt[i - PDPT_SELF_POINT_BASE]);
+
+      window_dir[i] = (uint64_t)((uint32_t) dir) | PAGE_PRESENT | PAGE_RW;
+    }
+
+    *tree_out = (uint32_t) pdpt;
+  }
+  else{
+    phys_addr_t frame_addr = alloc_frame();
+    if (!frame_addr.addr || frame_addr.addr >= HEAP_START){
+      if (frame_addr.addr)
+        free_frame(frame_addr);
+      return false;
+    }
+    uint32_t *dir = (uint32_t*)(uint32_t)frame_addr.addr;
+
+    for(int i = 0; i < 1024; i++){
+      dir[i] = 0;
+    }
+
+    for (uint32_t i = 0; i < KERNEL_DIR_SELF_POINT; i++){
+      dir[i] = ((uint32_t *)kernel_tree)[i];
+    }
+
+    dir[KERNEL_DIR_SELF_POINT] = (uint32_t)(((uint32_t) dir) | PAGE_PRESENT | PAGE_RW);
+    
+    *tree_out = (uint32_t) dir;
+  }
+
+  return true;
+}
+
 void paging_init(MBIInfo *info)
 {
   set_wp();

@@ -68,59 +68,9 @@ void userland_init(void)
   }
   
   uint32_t tree_addr;
-  if(pae_on) {
-    phys_addr_t frame_addr = alloc_frame();
-    if (!frame_addr.addr || frame_addr.addr >= HEAP_START){
-      panic("KERNEL PANIC: Userland was not able to be initialized because alloc_frame() failed!");
-    }
-    uint64_t *pdpt = (uint64_t*)(uint32_t)frame_addr.addr;
-
-    pdpt[PAE_SHARED_DIR] = ((uint64_t *) kernel_tree)[PAE_SHARED_DIR];
-    
-    for (uint32_t i = PAE_SHARED_DIR + 1; i < PDPT_SIZE / sizeof(uint64_t); i++) {
-      frame_addr = alloc_frame();
-      if (!frame_addr.addr || frame_addr.addr >= HEAP_START){
-        panic("KERNEL PANIC: Userland was not able to be initialized because alloc_frame() failed!");
-      }
-
-      pdpt[i] = frame_addr.addr;
-
-      for (uint32_t a = pdpt[i]; a < pdpt[i] + FRAME_SIZE_BYTES; a+=sizeof(uint32_t)) {
-        *(uint32_t *)a = 0;
-      }
-
-      pdpt[i] |= PAGE_PRESENT;
-    }
-
-    uint64_t *window_dir = (uint64_t *)((uint32_t)(pdpt[PAE_WINDOW_DIR] & PAE_ENTRY_ADDR_MASK));
-    for (int i = PDPT_SELF_POINT_BASE; i < PDPT_SELF_POINT_BASE + PDPT_SELF_POINT_AMT; i++) {
-      uint64_t *dir = (uint64_t *)((uint32_t) pdpt[i - PDPT_SELF_POINT_BASE]);
-
-      window_dir[i] = (uint64_t)((uint32_t) dir) | PAGE_PRESENT | PAGE_RW;
-    }
-
-    tree_addr = (uint32_t) pdpt;
-  }
-  else{
-    phys_addr_t frame_addr = alloc_frame();
-    if (!frame_addr.addr || frame_addr.addr >= HEAP_START){
-      panic("KERNEL PANIC: Userland was not able to be initialized because alloc_frame() failed!");
-    }
-    uint32_t *dir = (uint32_t*)(uint32_t)frame_addr.addr;
-
-    for(int i = 0; i < 1024; i++){
-      dir[i] = 0;
-    }
-
-    for (uint32_t i = 0; i < KERNEL_DIR_SELF_POINT; i++){
-      dir[i] = ((uint32_t *)kernel_tree)[i];
-    }
-
-    dir[KERNEL_DIR_SELF_POINT] = (uint32_t)(((uint32_t) dir) | PAGE_PRESENT | PAGE_RW);
-    
-    tree_addr = (uint32_t) dir;
-  }
-
+  if (!make_proc_tree(&tree_addr)) 
+    panic("KERNEL PANIC: Init (or whatever the first process is) was unable to be created");
+  
   write_cr3(tree_addr);
 
   map_kernel_page(tree_addr, CODE_BOTTOM, code_frame, PAGE_PRESENT | PAGE_RW | PAGE_USER);
