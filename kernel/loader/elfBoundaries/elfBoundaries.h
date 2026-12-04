@@ -3,6 +3,8 @@
 
 #include <stdint.h>
 #include "memory/boundaries/boundaries.h"
+#include "fs/block/blockController.h"
+#include "fs/ext2/inode.h"
 
 #define PH_LOAD_TYPE 1
 
@@ -45,9 +47,10 @@ struct elf_segment_file
 {
   uint32_t segment_bytes_start;
   uint32_t file_sz;
+  uint32_t p_vaddr;
 };
 
-uint32_t check_elf_safe(const char *path, struct region_row *rows_out, struct elf_segment_file *files_out, uint32_t *entry_addr_out);
+uint32_t check_elf_safe(const char *path, struct region_row *rows_out, struct elf_segment_file *files_out, uint32_t *entry_addr_out, struct ext2_inode *inode_out, struct fs_info **fs_out);
 
 
 #endif

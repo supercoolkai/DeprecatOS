@@ -1,16 +1,15 @@
 #include "loader/elfBoundaries/elfBoundaries.h"
 #include "fs/ext2/directoryController.h"
-#include "fs/block/blockController.h"
 #include "memory/heap/kernelHeap.h"
 #include "memory/paging/paging.h"
 #include "userland/userland.h"
 #include "errors.h"
 
-uint32_t check_elf_safe(const char *path, struct region_row *rows_out, struct elf_segment_file *files_out, uint32_t *entry_addr_out)
+uint32_t check_elf_safe(const char *path, struct region_row *rows_out, struct elf_segment_file *files_out, uint32_t *entry_addr_out, struct ext2_inode *inode_out, struct fs_info **fs_out)
 {
   for (uint32_t i = 0; i < MAX_ROWS; i++) {
     rows_out[i] = (struct region_row){0,0,0};
-    files_out[i] = (struct elf_segment_file) {0, 0};
+    files_out[i] = (struct elf_segment_file) {0, 0, 0};
   }
   
   uint32_t elf_inode_n;
@@ -21,7 +20,10 @@ uint32_t check_elf_safe(const char *path, struct region_row *rows_out, struct el
   struct ext2_inode elf_inode;
   if (!get_inode(elf_inode_fs, elf_inode_n, &elf_inode))
     return ELF_NO_FILE_ERROR;
-  
+
+  *inode_out = elf_inode;
+  *fs_out = elf_inode_fs;
+
   struct elf_file_header *elf_header = kmalloc(sizeof(struct elf_file_header));
   if (!elf_header)
     return ELF_KMALLOC_FAILED;
@@ -118,7 +120,7 @@ uint32_t check_elf_safe(const char *path, struct region_row *rows_out, struct el
     if (!(header_buf[i].p_flags & ELF_EXECUTE_FLAG))
       rows_out[next_row].flags |= PAGE_NX;
   
-    files_out[next_row] = (struct elf_segment_file){header_buf[i].p_offset, header_buf[i].p_filesz};
+    files_out[next_row] = (struct elf_segment_file){header_buf[i].p_offset, header_buf[i].p_filesz, header_buf[i].p_vaddr};
   
     next_row++;
   }
