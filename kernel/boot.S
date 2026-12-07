@@ -190,6 +190,13 @@ write_cr3:
   mov %eax, %cr3
   ret
 
+.global enter_proc
+enter_proc:
+  movl 4(%esp), %esp
+  popa
+  addl $FILLER_SIZE, %esp # Yea exceptions get the filler removal too
+  iret
+
 .global read_cr2
 read_cr2:
   movl %cr2, %eax

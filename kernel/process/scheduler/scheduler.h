@@ -37,6 +37,7 @@ uint32_t get_current_pid(void);
 bool find_process(uint32_t pid, Process **p_out);
 uint32_t set_curr_proc_user(uint32_t entry, uint32_t user_stack_top, struct region_row *rows, uint32_t tree_addr);
 bool find_pid(uint32_t pid);
+void enter_proc(uint32_t frame_addr);
 
 #endif
 
