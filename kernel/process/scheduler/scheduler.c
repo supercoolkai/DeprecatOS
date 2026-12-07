@@ -227,3 +227,45 @@ bool find_pid(uint32_t pid)
   Process *throwaway;
   return find_process(pid, &throwaway);
 }
+
+uint32_t set_curr_proc_user(uint32_t entry, uint32_t user_stack_top, struct region_row *rows, uint32_t tree_addr)
+{
+  if (!current->malloc_addr){
+    uint32_t stackAlloc = (uint32_t) kmalloc(STACK_SIZE);
+
+    if(!stackAlloc)
+      return GENERAL_ERROR;
+    
+    current->malloc_addr = stackAlloc;
+  }
+
+  current->grown_pages = 0;
+
+  current->esp = current->malloc_addr + STACK_SIZE - USER_FRAME_SIZE;
+  
+  for (uint32_t i = 0; i < MAX_ROWS; i++) {
+    current->user_mem_rows[i] = rows[i];
+  }
+
+  current->tree_addr = tree_addr;
+
+  uint32_t *frame = (uint32_t *)current->esp;
+  
+  // Btw the reason these are zeroed
+  // is because this is for the general 
+  // purpose registers, but cuz
+  // its a brand new process it has no history 
+  // so everything should be zeroed
+  for (int i = 0; i < 10; i ++)
+    frame[i] = 0;
+  
+  frame[FRAME_EIP_INDEX] = entry;
+  frame[FRAME_CS_INDEX] = USER_CODE_SEGMENT_SEL;
+  frame[FRAME_EFLAGS_INDEX] = INTERRUPT_AND_RESERVED_EFLAGS;
+  frame[FRAME_USER_ESP_INDEX] = user_stack_top;
+  frame[FRAME_SS_INDEX] = USER_DATA_SEGMENT_SEL;
+
+  tss_set_esp(current->malloc_addr + STACK_SIZE);
+
+  return current->esp;
+}
