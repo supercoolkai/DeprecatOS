@@ -268,6 +268,7 @@ void teardown_tree(uint32_t tree_addr)
         }
 
         free_frame((phys_addr_t){dir[j] & PAE_ENTRY_ADDR_MASK});
+        dir[j] = 0;
       }
     }
   }
@@ -286,6 +287,7 @@ void teardown_tree(uint32_t tree_addr)
       }
 
       free_frame((phys_addr_t){dir[i] & (~0xFFFu)});
+      dir[i] = 0;
     }
   }
 }
