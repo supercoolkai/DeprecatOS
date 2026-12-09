@@ -8,6 +8,7 @@
 
 //general stuff
 #define GENERAL_ERROR 0xFFFFFFFF
+#define GENERAL_SUCCESS 0xDEBEBABA
 
 // FS stuff
 #define BLOCK_ERROR 0
@@ -17,6 +18,8 @@
 #define INODE_WRITE_SUCCESS 0x11111111
 #define EMPTY_BLOCK 0x22222222
 
+// exec thingy
+#define EXEC_EPIC_FAIL 0x8484FA32
 
 // ELF stuff
 #define ELF_NO_FILE_ERROR 2

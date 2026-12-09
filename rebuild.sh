@@ -27,7 +27,6 @@ mkdir -p iso/bin/
 
 ld -m elf_i386 -T user/shell/shell.ld build/crt0.o \
   "${user_objs[@]}" -o iso/bin/depsh
-objcopy --set-section-flags .bss=alloc,load,contents -O binary iso/bin/depsh build/shell.bin
 
 cmake --build build
 
