@@ -23,5 +23,6 @@
 #define MISC_ROW_POS 2
 
 void userland_init(void);
+bool init_user_proc_rows(uint32_t tree_addr, struct region_row *rows);
 
 #endif

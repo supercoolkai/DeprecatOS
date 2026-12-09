@@ -10,6 +10,7 @@
 #include "drivers/serial/serialController.h"
 #include "memory/boundaries/boundaries.h"
 #include <stdint.h>
+#include <stdbool.h>
 
 static void map_misc_pages(uint32_t user_tree)
 {
@@ -34,6 +35,45 @@ static void map_misc_pages(uint32_t user_tree)
     uint32_t addr = CODE_BOTTOM + 0x1000 * (i + 1);
     map_kernel_page(user_tree, addr, frames[i], PAGE_PRESENT | PAGE_RW | PAGE_USER);
   }
+}
+
+bool init_user_proc_rows(uint32_t tree_addr, struct region_row *rows)
+{
+  phys_addr_t stack_frame = alloc_frame();
+  phys_addr_t heap_frame = alloc_frame();
+
+  if (!stack_frame.addr){
+    kprintf(KPRINTF_YELLOW "alloc_frame() failed in init_user_proc_rows()'s stack frame init!\n" KPRINTF_RESET);
+    if (heap_frame.addr != 0)
+      free_frame(heap_frame);
+    return false;
+  }
+
+  if (!heap_frame.addr){
+    kprintf(KPRINTF_YELLOW "alloc_frame() failed in init_user_proc_rows()'s heap frame init!\n" KPRINTF_RESET);
+    free_frame(stack_frame);
+    return false;
+  }
+
+  map_kernel_page(tree_addr, STACK_TOP - PAGE_SIZE, stack_frame, PAGE_PRESENT | PAGE_RW | PAGE_USER | PAGE_GROWABLE | PAGE_NX);
+  map_kernel_page(tree_addr, HEAP_BOTTOM, heap_frame, PAGE_PRESENT | PAGE_RW | PAGE_USER | PAGE_GROWABLE | PAGE_NX);
+  
+  for (uint32_t a = STACK_TOP - PAGE_SIZE; a < STACK_TOP; a++) {
+    *((uint8_t *) a) = 0;
+  }
+  
+  for (uint32_t a = 0; a < FRAME_SIZE_BYTES; a++) {
+    ((uint8_t *)HEAP_BOTTOM)[a] = 0;
+  } 
+
+  rows[STACK_ROW_POS] = (struct region_row) {STACK_BOTTOM, // stack row 
+    STACK_TOP,
+    PAGE_PRESENT | PAGE_RW | PAGE_USER | PAGE_GROWABLE | PAGE_NX};
+  rows[HEAP_ROW_POS] = (struct region_row) {HEAP_BOTTOM, // heap row 
+    HEAP_TOP,
+    PAGE_PRESENT | PAGE_RW | PAGE_USER | PAGE_GROWABLE | PAGE_NX};
+
+  return true;
 }
 
 void userland_init(void)
