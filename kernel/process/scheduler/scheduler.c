@@ -269,3 +269,40 @@ uint32_t set_curr_proc_user(uint32_t entry, uint32_t user_stack_top, struct regi
 
   return current->esp;
 }
+
+uint32_t fork(uint32_t *frame)
+{
+  Process *p = create_proc_no_forgery();
+
+  if(p == NULL)
+    return 0;
+  
+  uint32_t tree_addr;
+  if (!copy_tree(current->tree_addr, &tree_addr)){
+    proc_head = p->next;
+    kfree((void *) p->malloc_addr);
+    kfree((void *) p);
+    return 0;
+  }
+ 
+  p->esp = p->malloc_addr + STACK_SIZE - USER_FRAME_SIZE;
+  
+  for (uint32_t i = 0; i < MAX_ROWS; i++) {
+    p->user_mem_rows[i] = current->user_mem_rows[i];
+  }
+
+  p->tree_addr = tree_addr;
+
+  p->grown_pages = current->grown_pages;
+  p->parent_pid = current->pid;
+  
+  for (uint32_t i = 0; i < USER_FRAME_SIZE / sizeof(uint32_t); i++) {
+    ((uint32_t *)p->esp)[i] = frame[i];
+  }
+
+  ((uint32_t *)p->esp)[7] = 0; // Just to let the child know whos boss
+
+  pqueue_push(p);
+
+  return p->pid;
+}

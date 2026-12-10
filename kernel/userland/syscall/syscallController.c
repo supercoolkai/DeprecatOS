@@ -1008,6 +1008,19 @@ static uint32_t sys_get_heap_row(uint32_t *frame)
   return (uint32_t) frame;
 }
 
+static uint32_t sys_fork(uint32_t *frame)
+{
+  uint32_t ret_val = fork(frame);
+
+  if (!ret_val){
+    frame[7] = SYSCALL_ERROR;
+    return (uint32_t) frame;
+  }
+
+  frame[7] = ret_val;
+  return (uint32_t) frame;
+}
+
 static uint32_t (*syscall_table[])(uint32_t *) = {
   sys_write_char,
   sys_write_string,
@@ -1048,6 +1061,7 @@ static uint32_t (*syscall_table[])(uint32_t *) = {
   sys_halt,
   sys_get_fs_stat,
   sys_get_heap_row,
+  sys_fork,
 };
 
 void syscall_init(void)

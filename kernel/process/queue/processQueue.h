@@ -20,7 +20,7 @@ typedef struct Process{
   uint32_t pid;
   struct Process *next;
 
-  uint32_t parent_pid; // NOTE: This is gonna be unused until i add fork() btw
+  uint32_t parent_pid;
 } Process;
 
 void pqueue_init(void);
