@@ -39,5 +39,6 @@ void teardown_root(uint32_t tree_addr);
 bool make_proc_tree(uint32_t *tree_out);
 bool change_page_flags(uint32_t tree_addr, uint32_t virt, uint32_t flags);
 uint32_t get_tree_size(uint32_t tree_addr);
+bool copy_tree(uint32_t tree_addr, uint32_t *tree_out);
 
 #endif

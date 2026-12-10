@@ -1,4 +1,5 @@
 #include "memory/paging/paging.h"
+#include "mem/mem.h"
 #include "memory/boundaries/boundaries.h"
 #include <stdint.h>
 #include "memory/frameAlloc/frameAllocator.h"
@@ -9,7 +10,14 @@
 #include "memory/heap/kernelHeap.h"
 #include "exceptions/exceptions.h"
 #include "cpu/cpu.h"
+#include "memory/bootModule/bootModule.h"
 #include <stdbool.h>
+
+struct page_descriptor_entry {
+  uint32_t virt;
+  phys_addr_t phys;
+  uint32_t flags;
+};
 
 static uint32_t ram_top;
 static bool window_usable = false;
@@ -492,6 +500,112 @@ uint32_t get_tree_size(uint32_t tree_addr)
   }
 
   return frames;
+}
+
+bool copy_tree(uint32_t tree_addr, uint32_t *tree_out)
+{
+  uint32_t tree_pages_amt = get_tree_size(tree_addr);
+  struct page_descriptor_entry *entry_list = (struct page_descriptor_entry *) kmalloc(tree_pages_amt * sizeof(struct page_descriptor_entry));
+  if (!entry_list)
+    return false;
+  if (tree_pages_amt > free_frames){
+    kfree(entry_list);
+    return false;
+  }
+
+  uint32_t list_idx = 0;
+  
+  uint32_t new_tree_addr;
+  if (!make_proc_tree(&new_tree_addr)){
+    kfree(entry_list);
+    return false;
+  }
+
+  if (pae_on){
+    uint64_t *pdpt = (uint64_t *)tree_addr;
+
+    for (uint32_t i = 0; i < PDPT_SIZE / sizeof(uint64_t); i++) {
+      if (i == PAE_SHARED_DIR)
+        continue;
+
+      uint64_t *dir = (uint64_t *)(uint32_t)(pdpt[i] & PAE_ENTRY_ADDR_MASK);
+
+      for (uint32_t j = 0; j < PAGE_SIZE / sizeof(uint64_t); j++){
+        if (!(dir[j] & PAGE_PRESENT))
+          continue;
+        if (i == PAE_WINDOW_DIR && j >= PDPT_SELF_POINT_BASE && j < PDPT_SELF_POINT_BASE + PDPT_SELF_POINT_AMT)
+          continue;
+
+        uint64_t *window = (uint64_t *) (PAE_WINDOW_BASE + 
+          (i * (PAGE_SIZE / sizeof(uint64_t)) + j) * 
+          PAGE_SIZE);
+
+        for (uint32_t k = 0; k < PAGE_SIZE / sizeof(uint64_t); k++) {
+          if (!(window[k] & PAGE_PRESENT))
+            continue;
+          
+          phys_addr_t phys = alloc_frame();
+          if (!phys.addr)
+            panic("KERNEL PANIC: copy_tree() failed mid-copy, tons of stuff leaked so panic for safety");
+          
+          uint32_t temp_virt = map_module_scratch_page(phys);
+          uint32_t virt = (i << PDPT_ENTRY_OFFSET) | (j << 21) | (k << 12);
+          uint32_t flags = ((uint32_t) window[k] & 0xFFF);
+          
+          memcpy((void *) temp_virt, (void *) virt, PAGE_SIZE);
+
+          entry_list[list_idx++] = (struct page_descriptor_entry)
+              {virt, phys, flags};
+
+          unmap_module_scratch_page();
+        }
+      }
+    }
+  }
+  else{
+    uint32_t *dir = (uint32_t *) tree_addr;
+    for (uint32_t i = KERNEL_DIR_SELF_POINT + 1; i < PAGE_SIZE / sizeof(uint32_t); i++) {
+      if (!(dir[i] & PAGE_PRESENT))
+        continue;
+  
+      uint32_t *window = (uint32_t *)(WINDOW_BASE + (i * PAGE_SIZE));
+
+      for (uint32_t j = 0; j < PAGE_SIZE / sizeof(uint32_t); j++) {
+        if (!(window[j] & PAGE_PRESENT))
+          continue;
+        phys_addr_t phys = alloc_frame();
+        if (!phys.addr)
+          panic("KERNEL PANIC: copy_tree() failed mid-copy, tons of stuff leaked so panic for safety");
+        
+        uint32_t temp_virt = map_module_scratch_page(phys);
+        uint32_t virt = (i << 22) | (j << 12);
+        uint32_t flags = ((uint32_t) window[j] & 0xFFF);
+        
+        memcpy((void *) temp_virt, (void *) virt, PAGE_SIZE);
+
+        entry_list[list_idx++] = (struct page_descriptor_entry)
+            {virt, phys, flags};
+
+        unmap_module_scratch_page();
+      }
+    }
+  }
+  
+  write_cr3(new_tree_addr);
+
+  for (uint32_t i = 0; i < list_idx; i++) {
+    map_kernel_page(new_tree_addr, 
+                    entry_list[i].virt,
+                    entry_list[i].phys,
+                    entry_list[i].flags);
+  }
+
+  write_cr3(tree_addr);
+
+  *tree_out = new_tree_addr;
+  kfree(entry_list);
+
+  return true;
 }
 
 void paging_init(MBIInfo *info)
