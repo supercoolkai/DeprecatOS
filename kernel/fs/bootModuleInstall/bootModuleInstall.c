@@ -64,14 +64,14 @@ void install_modules(MBIInfo *info)
   uint32_t entry_inode_n;
   for (uint32_t i = 0; i < entries_count; i++){
     uint32_t entry_phys_addr = entries_addr + (i * sizeof(struct module_entry));
-    uint32_t entry_virt_addr = map_module_scratch_page(entry_phys_addr);
+    uint32_t entry_virt_addr = map_module_scratch_page((phys_addr_t){(uint64_t)entry_phys_addr});
 
     entry = *((struct module_entry *) entry_virt_addr);
 
     unmap_module_scratch_page();
 
     uint32_t string_phys_addr = entry.string_addr;
-    uint32_t string_virt_addr = map_module_scratch_page(string_phys_addr);
+    uint32_t string_virt_addr = map_module_scratch_page((phys_addr_t){(uint64_t)string_phys_addr});
 
     char *entry_string_ptr = (char *) string_virt_addr;
     
@@ -112,7 +112,7 @@ void install_modules(MBIInfo *info)
 
         uint32_t n = 0;
         while (bytes_left > 0) {
-          check_virt_addr = map_module_scratch_page(check_phys_addr);
+          check_virt_addr = map_module_scratch_page((phys_addr_t){(uint64_t)check_phys_addr});
 
           lookup_map_status = map_file_block(root_fs, &entry_inode, n, LOOKUP_MODE, &block_n, NULL);
           if (lookup_map_status == EMPTY_BLOCK) {
@@ -166,7 +166,7 @@ void install_modules(MBIInfo *info)
 
 
     while(bytes_left > 0){
-      copy_virt_addr = map_module_scratch_page(copy_phys_addr);
+      copy_virt_addr = map_module_scratch_page((phys_addr_t){(uint64_t)copy_phys_addr});
 
       if (append_to_inode(root_fs, entry_inode_n, (uint16_t *) copy_virt_addr, min(BLOCK_SIZE, bytes_left), &entry_inode) == INODE_ERROR)
         panic("KERNEL PANIC: INSTALLING NECESSARY MODULES FAILED UNEXPECTEDLY");
