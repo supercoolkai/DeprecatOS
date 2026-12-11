@@ -14,6 +14,8 @@
 #include <stddef.h>
 
 static Process *current;
+
+proc_death_record *record_head;
 Process *proc_head;
 
 static uint32_t curr_pid = 1;
@@ -29,6 +31,8 @@ void scheduler_init(void)
   
   p->next = proc_head;
   p->parent_pid = 0;
+  p->asleep_for = 0;
+  p->adopted = false;
   proc_head = p;
 }
 
@@ -76,8 +80,25 @@ static Process *create_proc_no_forgery(void)
   proc_head = p;
   
   p->parent_pid = 0;
+  p->asleep_for = 0;
+  p->adopted = false;
 
   return p;
+}
+
+static bool create_death_record(Process *victim)
+{
+  proc_death_record *p = kmalloc(sizeof(proc_death_record));
+
+  if (!p)
+    return false;
+
+  p->pid = victim->pid;
+  p->parent_pid = victim->parent_pid;
+
+  p->next = record_head;
+  record_head = p;
+  return true;
 }
 
 void create_process(void (*entry)(void))
@@ -144,11 +165,53 @@ uint32_t kill_current(void)
 {
   kprintf(KPRINTF_YELLOW "\nATTEMPTING PKILL\n" KPRINTF_RESET);
 
-  if (pqueue_is_empty()){
-    panic("\nEPIC PKILL FAIL\n");
+  Process *victim = current;
+  Process *victim_parent;
+
+  if (victim->parent_pid && find_process(victim->parent_pid, &victim_parent)) {
+    if (victim_parent->asleep_for == victim->pid) {
+      victim_parent->asleep_for = 0;
+      pqueue_push(victim_parent);
+    }
+
+    else if (!victim->adopted && !create_death_record(victim)){
+      panic("KERNEL PANIC: Failed to create a death record for a killed process");
+    }
   }
 
-  Process *victim = current; 
+  Process *curr_walk = proc_head;
+  while (curr_walk) {
+    if (curr_walk->parent_pid == victim->pid) {
+      curr_walk->parent_pid = INIT_PROC_PID;
+      curr_walk->adopted = true;
+    }
+    curr_walk = curr_walk->next;
+  }
+
+  proc_death_record *rec_walk = record_head;
+  proc_death_record *prev = NULL;
+
+  while (rec_walk) {
+    proc_death_record *next = rec_walk->next;
+    if (rec_walk->parent_pid == victim->pid) {
+      kfree(rec_walk);
+      if (prev) {
+        prev->next = next;
+      }
+      else{
+        record_head = next;
+      }
+    }
+    else{
+      prev = rec_walk;
+    }
+
+    rec_walk = next;
+  }
+
+  if (pqueue_is_empty()){ 
+    panic("\nEPIC PKILL FAIL\n");
+  }
 
   Process *next = pqueue_pop();
 
@@ -228,6 +291,27 @@ bool find_pid(uint32_t pid)
   return find_process(pid, &throwaway);
 }
 
+bool find_death_record(uint32_t pid, proc_death_record **record_out)
+{
+  proc_death_record *curr_walk = record_head;
+  while (curr_walk && curr_walk->pid != pid) {
+    curr_walk = curr_walk->next;
+  }
+
+  if (!curr_walk) {
+    return false; // NOTE: Caller better know that it returns a null pointer
+  }
+
+  *record_out = curr_walk;
+  return true;
+}
+
+bool find_pid_death(uint32_t pid)
+{
+  proc_death_record *throwaway;
+  return find_death_record(pid, &throwaway);
+}
+
 uint32_t set_curr_proc_user(uint32_t entry, uint32_t user_stack_top, struct region_row *rows, uint32_t tree_addr)
 {
   if (!current->malloc_addr){
@@ -305,4 +389,71 @@ uint32_t fork(uint32_t *frame)
   pqueue_push(p);
 
   return p->pid;
+}
+
+static uint32_t sleep_on_pid(uint32_t pid, uint32_t *frame)
+{
+  if (pqueue_is_empty()){ 
+    panic("\nEPIC SLEEP FAIL\n");
+  }
+
+  current->esp = (uint32_t) frame;
+  current->asleep_for = pid;
+  current = pqueue_pop();
+  
+  if(current->malloc_addr != 0)
+    tss_set_esp(current->malloc_addr + STACK_SIZE); 
+
+  write_cr3(current->tree_addr);
+
+  return current->esp;
+}
+
+uint32_t wait(uint32_t pid, uint32_t *frame)
+{
+  proc_death_record *record;
+  Process *child;
+
+  if (!pid || pid == current->pid){
+    frame[7] = 0;
+    return (uint32_t) frame;
+  }
+
+  if (find_process(pid, &child)) {
+    if (child->parent_pid != current->pid){
+      frame[7] = 0;
+      return (uint32_t) frame;
+    }
+    
+    frame[7] = GENERAL_SUCCESS;
+    return sleep_on_pid(pid, frame);
+  }
+  else {
+    if (!find_death_record(pid, &record)){
+      frame[7] = 0;
+      return (uint32_t) frame;
+    }
+
+    if (record->parent_pid != current->pid){
+      frame[7] = 0;
+      return (uint32_t) frame;
+    }
+  }
+
+  if (record_head == record){
+    record_head = record->next;
+  }
+  else{
+    proc_death_record *curr_walk = record_head;
+    while (curr_walk->next != record) {
+      curr_walk = curr_walk->next;
+    }
+
+    curr_walk->next = record->next;
+  }
+
+  kfree(record);
+
+  frame[7] = GENERAL_SUCCESS;
+  return (uint32_t) frame;
 }

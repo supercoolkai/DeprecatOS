@@ -21,7 +21,17 @@
 
 #define PROCESS_GROWTH_DENOM 4
 
+#define INIT_PROC_PID 1
+
 extern Process *proc_head;
+
+typedef struct proc_death_record { 
+  uint32_t pid;
+  uint32_t parent_pid;
+
+  struct proc_death_record *next;
+} proc_death_record;
+
 
 #ifndef __ASSEMBLER__
 uint32_t schedule(uint32_t esp);
@@ -37,8 +47,11 @@ uint32_t get_current_pid(void);
 bool find_process(uint32_t pid, Process **p_out);
 uint32_t set_curr_proc_user(uint32_t entry, uint32_t user_stack_top, struct region_row *rows, uint32_t tree_addr);
 bool find_pid(uint32_t pid);
+bool find_death_record(uint32_t pid, proc_death_record **record_out);
+bool find_pid_death(uint32_t pid);
 void enter_proc(uint32_t frame_addr);
 uint32_t fork(uint32_t *frame);
+uint32_t wait(uint32_t pid, uint32_t *frame);
 
 #endif
 

@@ -21,6 +21,10 @@ typedef struct Process{
   struct Process *next;
 
   uint32_t parent_pid;
+
+  uint32_t asleep_for;
+
+  bool adopted;
 } Process;
 
 void pqueue_init(void);

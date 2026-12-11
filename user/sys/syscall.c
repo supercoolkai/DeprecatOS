@@ -41,6 +41,7 @@
 #define SYS_GET_FS_STAT 38
 #define SYS_GET_HEAP_ROW 39
 #define SYS_FORK 40
+#define SYS_WAIT 41
 
 uint32_t write_char(char c)
 {
@@ -504,6 +505,17 @@ uint32_t fork(void)
     "int $0x80"
     : "=a" (result)
     : "a" (SYS_FORK)
+  );
+  return result;
+}
+
+uint32_t wait(uint32_t pid)
+{
+  uint32_t  result;
+  __asm__ volatile (
+    "int $0x80"
+    : "=a" (result)
+    : "a" (SYS_WAIT), "b" (pid)
   );
   return result;
 }

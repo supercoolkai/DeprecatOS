@@ -44,5 +44,6 @@ uint32_t halt(void);
 uint32_t get_fs_stat(uint32_t fs, struct fs_row *fs_out);
 uint32_t get_heap_row(struct region_row *row_out);
 uint32_t fork(void);
+uint32_t wait(uint32_t pid);
 
 #endif

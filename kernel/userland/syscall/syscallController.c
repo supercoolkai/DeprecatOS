@@ -1021,6 +1021,13 @@ static uint32_t sys_fork(uint32_t *frame)
   return (uint32_t) frame;
 }
 
+static uint32_t sys_wait(uint32_t *frame)
+{
+  uint32_t pid = frame[4];
+
+  return wait(pid, frame);
+}
+
 static uint32_t (*syscall_table[])(uint32_t *) = {
   sys_write_char,
   sys_write_string,
@@ -1062,6 +1069,7 @@ static uint32_t (*syscall_table[])(uint32_t *) = {
   sys_get_fs_stat,
   sys_get_heap_row,
   sys_fork,
+  sys_wait,
 };
 
 void syscall_init(void)
