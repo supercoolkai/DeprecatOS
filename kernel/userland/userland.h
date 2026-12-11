@@ -21,6 +21,6 @@
 #define HEAP_ROW_POS 1
 #define MISC_ROW_POS 2
 
-uint32_t exec(const char *path);
+uint32_t exec(const char *path, char *args, uint32_t args_count, uint32_t args_size);
 
 #endif

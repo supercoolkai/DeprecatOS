@@ -1061,13 +1061,64 @@ static uint32_t sys_exec(uint32_t *frame)
     frame[7] = SYSCALL_ERROR;
     return (uint32_t) frame;
   }
+  
+  char **args = (char **) frame[5];
+  uint32_t args_count = frame[6];
 
-  uint32_t ret_val = exec((const char *) path_buf);
+  if (args_count >= (PAGE_SIZE - 2 * sizeof(uint32_t)) / sizeof(uint32_t)){
+    kfree(path_buf);
+    frame[7] = SYSCALL_ERROR;
+    return (uint32_t) frame;
+  }
+
+  uint32_t args_buf_size = PAGE_SIZE - 2 * sizeof(uint32_t) - args_count * sizeof(uint32_t);
+
+  char *args_buf = kmalloc(args_buf_size);
+  if (!args_buf){
+    kfree(path_buf);
+    frame[7] = SYSCALL_ERROR;
+    return (uint32_t) frame;
+  }
+
+  uint32_t arg_i = 0;
+  uint32_t buf_i = 0;
+  while (arg_i < args_count){
+    if (!check_in_bounds(rows, (uint32_t) (args + arg_i), sizeof(char *))) {
+      kfree(path_buf);
+      kfree(args_buf);
+      frame[7] = SYSCALL_ERROR;
+      return (uint32_t) frame;
+    }
+
+    uint32_t byte_i = 0;
+
+    for (;;) { 
+      if(buf_i == args_buf_size || !check_in_bounds(rows, (uint32_t) args[arg_i] + byte_i, 1)){
+        kfree(path_buf);
+        kfree(args_buf);
+        frame[7] = SYSCALL_ERROR;
+        return (uint32_t) frame;
+      }
+
+      char c = args[arg_i][byte_i];
+      args_buf[buf_i++] = c; 
+
+      if (c == 0)
+        break;
+
+      byte_i++;
+    }
+    
+    arg_i++;
+  }
+
+  uint32_t ret_val = exec((const char *) path_buf, args_buf, args_count, buf_i);
 
   if (ret_val == EXEC_EPIC_FAIL)
     return kill_current();
 
   kfree(path_buf);
+  kfree(args_buf);
   frame[7] = SYSCALL_ERROR;
   return (uint32_t) frame;
 }

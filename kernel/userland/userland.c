@@ -12,6 +12,7 @@
 #include "colors/colors.h"
 #include "drivers/serial/serialController.h"
 #include "memory/boundaries/boundaries.h"
+#include "mem/mem.h"
 #include <stdint.h>
 #include <stdbool.h>
 
@@ -54,7 +55,7 @@ static bool init_user_proc_rows(uint32_t tree_addr, struct region_row *rows)
   return true;
 }
 
-uint32_t exec(const char *path)
+uint32_t exec(const char *path, char *args, uint32_t args_count, uint32_t args_size)
 {
   __asm__ volatile("cli"); 
 
@@ -66,8 +67,10 @@ uint32_t exec(const char *path)
   
   uint32_t check_ret = check_elf_safe(path, rows, files, &entry, &inode, &fs);
 
-  if (check_ret != ELF_GENERAL_SUCCESS)
+  if (check_ret != ELF_GENERAL_SUCCESS){
+    kfree(args);
     return check_ret;
+  }
   
   uint32_t tree = get_current_tree();
   bool is_init = false;
@@ -90,16 +93,54 @@ uint32_t exec(const char *path)
   if (check_ret != ELF_GENERAL_SUCCESS){
     if (is_init)
       panic("KERNEL PANIC: creating the init process failed");
+    kfree(args);
     return EXEC_EPIC_FAIL;
   }
 
   if (!init_user_proc_rows(tree, rows)){
     if (is_init)
       panic("KERNEL PANIC: creating the init process failed");
+    kfree(args);
     return EXEC_EPIC_FAIL;
   }
   
-  uint32_t esp = set_curr_proc_user(entry, STACK_TOP, rows, tree);
+  uint32_t curr_stack_addr = STACK_TOP;
+  uint32_t insert_addr = curr_stack_addr - args_size;
+  uint32_t strings_addr = insert_addr;
+
+  if (args_size)
+    memcpy((void *) strings_addr, (const void *) args, args_size);
+
+  curr_stack_addr = insert_addr & ~3u;
+  insert_addr = curr_stack_addr - (args_count * sizeof(uint32_t));
+
+  char **argv = (char **) insert_addr;
+
+  uint32_t byte_i = 0;
+  uint32_t ptr_i = 0;
+  while (ptr_i < args_count && byte_i < args_size) {
+    argv[ptr_i++] = (char *) (strings_addr + byte_i);
+
+    while (byte_i < args_size && args[byte_i] != 0)
+      byte_i++;
+
+    byte_i++;
+  }
+
+  uint32_t ptr_addr = insert_addr;
+  insert_addr -= sizeof(uint32_t);
+
+  *((uint32_t *) insert_addr) = ptr_addr;
+
+  insert_addr -= sizeof(uint32_t);
+  *((uint32_t *) insert_addr) = args_count;
+
+  curr_stack_addr = insert_addr;
+
+  if (!is_init)
+    kfree(args);
+
+  uint32_t esp = set_curr_proc_user(entry, curr_stack_addr, rows, tree);
   if (esp == GENERAL_ERROR){
     if (is_init)
       panic("KERNEL PANIC: creating the init process failed");

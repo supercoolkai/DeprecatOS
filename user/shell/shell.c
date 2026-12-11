@@ -228,7 +228,7 @@ void split(char *buf, char **args)
   }
 }
 
-int main(void)
+int main(int argc, char **argv)
 {
   char *args;
 

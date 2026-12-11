@@ -521,13 +521,13 @@ uint32_t wait(uint32_t pid)
   return result;
 }
 
-uint32_t exec(const char *path)
+uint32_t exec(const char *path, char **args, uint32_t args_len)
 {
   uint32_t  result;
   __asm__ volatile (
     "int $0x80"
     : "=a" (result)
-    : "a" (SYS_EXEC), "b" ((uint32_t) path)
+    : "a" (SYS_EXEC), "b" ((uint32_t) path), "d" ((uint32_t) args), "c" (args_len)
   );
   return result;
 }

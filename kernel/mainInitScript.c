@@ -117,7 +117,7 @@ void mainInitScript(MBIInfo *info)
   kprintf(KPRINTF_GREEN "* " KPRINTF_RESET KPRINTF_WHITE "Welcome to " KPRINTF_RESET
           KPRINTF_CYAN "DeprecatOS (Indev 0.01)!\n" KPRINTF_RESET);
 
-  exec(INIT_PROCESS_NAME);
+  exec(INIT_PROCESS_NAME, NULL, 0, 0);
 
   panic("KERNEL PANIC: No processes running, hard-stuck??");
 }
