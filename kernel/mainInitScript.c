@@ -22,6 +22,8 @@
 #include "kprintf/kprintf.h"
 #include "fs/skeleton/skeleton.h"
 
+#define INIT_PROCESS_NAME "/bin/depsh"
+
 void mainInitScript(MBIInfo *info)
 {
   // controller init 
@@ -115,7 +117,7 @@ void mainInitScript(MBIInfo *info)
   kprintf(KPRINTF_GREEN "* " KPRINTF_RESET KPRINTF_WHITE "Welcome to " KPRINTF_RESET
           KPRINTF_CYAN "DeprecatOS (Indev 0.01)!\n" KPRINTF_RESET);
 
-  exec("/bin/depsh");
+  exec(INIT_PROCESS_NAME);
 
   panic("KERNEL PANIC: No processes running, hard-stuck??");
 }
