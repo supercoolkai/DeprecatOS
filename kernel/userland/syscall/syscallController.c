@@ -1028,6 +1028,50 @@ static uint32_t sys_wait(uint32_t *frame)
   return wait(pid, frame);
 }
 
+static uint32_t sys_exec(uint32_t *frame)
+{
+  struct region_row *rows = get_current_rows();
+  const char *path = (const char *) frame[4];
+  
+  char *path_buf = kmalloc(PATH_LEN);
+  if (!path_buf) {
+    frame[7] = SYSCALL_ERROR;
+    return (uint32_t) frame;
+  }
+
+  uint32_t i = 0;
+  while (i < PATH_LEN){
+
+    if(!check_in_bounds(rows, (uint32_t) path + i, 1)){
+      kfree(path_buf);
+      frame[7] = SYSCALL_ERROR;
+      return (uint32_t) frame;
+    }
+    const char c = path[i];
+    path_buf[i] = (char) c;
+    
+    if (c == 0)
+      break;
+
+    i++;
+  }
+
+  if (i == PATH_LEN){
+    kfree(path_buf);
+    frame[7] = SYSCALL_ERROR;
+    return (uint32_t) frame;
+  }
+
+  uint32_t ret_val = exec((const char *) path_buf);
+
+  if (ret_val == EXEC_EPIC_FAIL)
+    return kill_current();
+
+  kfree(path_buf);
+  frame[7] = SYSCALL_ERROR;
+  return (uint32_t) frame;
+}
+
 static uint32_t (*syscall_table[])(uint32_t *) = {
   sys_write_char,
   sys_write_string,
@@ -1070,6 +1114,7 @@ static uint32_t (*syscall_table[])(uint32_t *) = {
   sys_get_heap_row,
   sys_fork,
   sys_wait,
+  sys_exec,
 };
 
 void syscall_init(void)

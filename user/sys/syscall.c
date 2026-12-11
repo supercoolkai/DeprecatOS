@@ -42,6 +42,7 @@
 #define SYS_GET_HEAP_ROW 39
 #define SYS_FORK 40
 #define SYS_WAIT 41
+#define SYS_EXEC 42
 
 uint32_t write_char(char c)
 {
@@ -516,6 +517,17 @@ uint32_t wait(uint32_t pid)
     "int $0x80"
     : "=a" (result)
     : "a" (SYS_WAIT), "b" (pid)
+  );
+  return result;
+}
+
+uint32_t exec(const char *path)
+{
+  uint32_t  result;
+  __asm__ volatile (
+    "int $0x80"
+    : "=a" (result)
+    : "a" (SYS_EXEC), "b" ((uint32_t) path)
   );
   return result;
 }

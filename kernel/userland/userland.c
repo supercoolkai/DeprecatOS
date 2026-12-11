@@ -84,6 +84,9 @@ uint32_t exec(const char *path)
   write_cr3(tree);
 
   check_ret = load_elf(path, tree, rows, &entry);
+  if (!is_init)
+    kfree((void *) path);
+
   if (check_ret != ELF_GENERAL_SUCCESS){
     if (is_init)
       panic("KERNEL PANIC: creating the init process failed");

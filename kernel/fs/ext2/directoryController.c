@@ -17,7 +17,6 @@
 #define MAX_DIR_DEPTH 1024
 #define MAX_SYMLINK_LEN 59
 #define SYMLINK_MAX_DEPTH 8
-#define PATH_LEN 4096
 
 static uint16_t sectors_per_blk = BLOCK_SIZE / BYTES_PER_SECTOR;
 
