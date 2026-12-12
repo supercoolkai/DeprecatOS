@@ -8,6 +8,8 @@ void cmd_halt(char *args)
     write_string("halt: too many arguments\n");
     return;
   }
-
+  
+  clear_screen();
+  write_string("halt completed, safe to power off");
   halt();
 }

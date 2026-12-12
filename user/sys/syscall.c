@@ -43,6 +43,7 @@
 #define SYS_FORK 40
 #define SYS_WAIT 41
 #define SYS_EXEC 42
+#define SYS_PID_ALIVE 43
 
 uint32_t write_char(char c)
 {
@@ -528,6 +529,17 @@ uint32_t exec(const char *path, char **args, uint32_t args_len)
     "int $0x80"
     : "=a" (result)
     : "a" (SYS_EXEC), "b" ((uint32_t) path), "d" ((uint32_t) args), "c" (args_len)
+  );
+  return result;
+}
+
+uint32_t pid_alive(uint32_t pid)
+{
+  uint32_t  result;
+  __asm__ volatile (
+    "int $0x80"
+    : "=a" (result)
+    : "a" (SYS_PID_ALIVE), "b" (pid)
   );
   return result;
 }

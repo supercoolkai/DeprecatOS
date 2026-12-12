@@ -948,10 +948,6 @@ static uint32_t sys_halt(uint32_t *frame)
 
   ata_flush_drives();
 
-  fb_clear_screen();
-
-  kprintf(KPRINTF_WHITE "halt completed, safe to power off" KPRINTF_RESET);
-
   for (;;) __asm__ volatile ("hlt");
 }
 
@@ -1123,6 +1119,14 @@ static uint32_t sys_exec(uint32_t *frame)
   return (uint32_t) frame;
 }
 
+static uint32_t sys_pid_alive(uint32_t *frame)
+{
+  uint32_t pid = frame[4];
+
+  frame[7] = (uint32_t) find_pid(pid);
+  return (uint32_t) frame;
+}
+
 static uint32_t (*syscall_table[])(uint32_t *) = {
   sys_write_char,
   sys_write_string,
@@ -1166,6 +1170,7 @@ static uint32_t (*syscall_table[])(uint32_t *) = {
   sys_fork,
   sys_wait,
   sys_exec,
+  sys_pid_alive,
 };
 
 void syscall_init(void)

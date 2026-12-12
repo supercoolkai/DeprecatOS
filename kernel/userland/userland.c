@@ -67,10 +67,8 @@ uint32_t exec(const char *path, char *args, uint32_t args_count, uint32_t args_s
   
   uint32_t check_ret = check_elf_safe(path, rows, files, &entry, &inode, &fs);
 
-  if (check_ret != ELF_GENERAL_SUCCESS){
-    kfree(args);
+  if (check_ret != ELF_GENERAL_SUCCESS)
     return check_ret;
-  }
   
   uint32_t tree = get_current_tree();
   bool is_init = false;

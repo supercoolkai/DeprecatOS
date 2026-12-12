@@ -19,7 +19,7 @@ while IFS= read -r f; do
   user_cc "$f" "$o"
   user_objs+=("$o")
 done < <((
-  find user -name '*.c'
+  find user -name '*.c' -not -path 'user/init/*'
   find etc/lib -name '*.c'
 ) | sort)
 
@@ -27,6 +27,12 @@ mkdir -p iso/bin/
 
 ld -m elf_i386 -T user/shell/shell.ld build/crt0.o \
   "${user_objs[@]}" -o iso/bin/depsh
+
+mkdir -p build/user/init
+user_cc user/init/init.c build/user/init/init.o
+
+ld -m elf_i386 -T user/shell/shell.ld build/crt0.o \
+  build/user/init/init.o build/user/sys/syscall.o -o iso/bin/init
 
 cmake --build build
 
