@@ -19,7 +19,7 @@ while IFS= read -r f; do
   user_cc "$f" "$o"
   user_objs+=("$o")
 done < <((
-  find user -name '*.c' -not -path 'user/init/*'
+  find user -name '*.c' -not -path 'user/init/*' -not -path 'user/app/dinv/*'
   find etc/lib -name '*.c'
 ) | sort)
 
@@ -33,6 +33,14 @@ user_cc user/init/init.c build/user/init/init.o
 
 ld -m elf_i386 -T user/shell/shell.ld build/crt0.o \
   build/user/init/init.o build/user/sys/syscall.o -o iso/bin/init
+
+mkdir -p build/user/app/dinv
+user_cc user/app/dinv/dinv.c build/user/app/dinv/dinv.o
+
+ld -m elf_i386 -T user/shell/shell.ld build/crt0.o \
+  build/user/app/dinv/dinv.o build/user/app/depsh/depshCommon.o \
+  build/user/app/depsh/cmds/touch.o build/user/sys/syscall.o \
+  build/etc/lib/streq/streq.o -o iso/bin/dinv
 
 cmake --build build
 

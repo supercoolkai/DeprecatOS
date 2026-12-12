@@ -8,6 +8,8 @@
 uint32_t fs_buf[BIT_32_PER_BLK];
 uint8_t stat_buf[128];
 
+char dir[256] = "/";
+
 static char full_path[256];
 
 static bool upd_full_path(void)

@@ -664,12 +664,13 @@ static void handle_normal(unsigned char c)
   return;
 }
 
-void app_dinv(char *args)
+void main(int argc, char **argv)
 {
-  if (args[0] == '\0'){
+  if (argc < 2){
     write_string("dinv: requires file path\n");
     return;
   }
+  char *args = argv[1];
   clear_screen();
   get_screen_dims(&screen_rows, &screen_cols);
 

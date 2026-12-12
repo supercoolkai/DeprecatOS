@@ -163,8 +163,6 @@ void create_user_process(uint32_t entry, uint32_t user_stack_top, struct region_
 
 uint32_t kill_current(void)
 {
-  kprintf(KPRINTF_YELLOW "\nATTEMPTING PKILL\n" KPRINTF_RESET);
-
   Process *victim = current;
   Process *victim_parent;
 

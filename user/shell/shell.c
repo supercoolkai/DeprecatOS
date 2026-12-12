@@ -1,13 +1,20 @@
 #include "sys/syscall.h"
 #include "colors/colors.h"
 #include "app/appCtl.h"
+#include "app/depsh/depshCommon.h"
 #include "streq/streq.h"
 #include "keys/ctrlkeys.h"
+#include "errors.h"
 #include "longops/longops.h"
+#include "strcat/strcat.h"
 #include <stdint.h>
 
 #define BUF_CAP 512
 #define HISTORY_CAP 32
+
+#define FALLBACK_PATH_STEM "/bin/"
+
+#define ARGC_CAP 256
 
 static char buf[BUF_CAP];
 static char history[HISTORY_CAP][BUF_CAP];
@@ -19,7 +26,6 @@ static uint32_t history_pos;
 
 char *user = "UNKNOWN";
 char *host = "localhost";
-char dir[256] = "/";
 
 static uint32_t max_len;
 
@@ -228,6 +234,30 @@ void split(char *buf, char **args)
   }
 }
 
+static void args_to_argv(const char *path, char *args, uint32_t *argc_out, char ***argv_out) {
+  static char *argv[ARGC_CAP];
+  argv[0] = (char *) path;
+  *argc_out = 1;
+
+  char *split_args = args;
+  uint32_t argv_idx = 1;
+
+  while (*split_args != '\0') {
+    if (*split_args == ' ') {
+      split_args++;
+      continue;
+    }
+
+    argv[argv_idx++] = split_args;
+    split(split_args, &split_args);
+  }
+
+  *argc_out = argv_idx;
+
+  *argv_out = argv;
+}
+
+
 int main(int argc, char **argv)
 {
   char *args;
@@ -280,9 +310,33 @@ int main(int argc, char **argv)
     }
 
     if (!found){
+      uint32_t fork_ret = fork();
+      if (fork_ret == 0) { // NOTE: for child
+        char **argv;
+        uint32_t argc;
+        
+        char stem[BUF_CAP + sizeof(FALLBACK_PATH_STEM) - 1] = FALLBACK_PATH_STEM;
+        const char *path = (const char *) strncat(stem, buf, BUF_CAP + sizeof(FALLBACK_PATH_STEM) - 1); 
+        
+        args_to_argv(path, args, &argc, &argv);
+
+        exec(path, argv, argc);
+      }
+      else{
+        if (fork_ret == SYSCALL_ERROR) {
+          write_string("while attempting to execute \"");
+          write_string(buf);
+          write_string("\", fork() failed unexpectedly.\n");
+          continue;
+        }
+        wait(fork_ret);
+        continue;
+      }
+
       write_string("command \"");
       write_string(buf);
       write_string("\" not found\n");
+      exit_curr();
     }
     
 

@@ -1,11 +1,8 @@
 #include "app/appCtl.h"
-#include "app/dinv/dinv.h"
 #include "app/depsh/depsh.h"
 #include <stdint.h>
 
 App apps[] = {
-  {"dinv", app_dinv},
-  
   // SHELL CMDS
   {"help", cmd_help},
   {"echo", cmd_echo},
