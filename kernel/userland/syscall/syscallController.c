@@ -21,6 +21,19 @@
 
 extern void syscall_stub(void);
 
+static bool check_name_in_bounds(struct region_row *rows, uint32_t base)
+{
+  for (uint32_t i = 0; i < NAME_LEN; i++) {
+    if (!check_in_bounds(rows, (uint64_t) base + i, 1))
+      return false;
+
+    if (!*((char *) (base + i)))
+      return true;
+  }
+
+  return false;
+}
+
 static uint32_t sys_write_char(uint32_t *frame)
 {
   serial_write_char((char)frame[4]);
@@ -331,7 +344,7 @@ static uint32_t sys_make_dir(uint32_t *frame)
 
   uint32_t *fs_out = (uint32_t *) frame[5];
 
-  if (!check_in_bounds(rows, base, NAME_LEN)) {
+  if (!check_name_in_bounds(rows, base)) {
     frame[7] = SYSCALL_ERROR;
     return (uint32_t) frame;
   }
@@ -362,7 +375,7 @@ static uint32_t sys_remove_inode(uint32_t *frame)
 
   uint32_t base = frame[6];
 
-  if (!check_in_bounds(rows, base, NAME_LEN)) {
+  if (!check_name_in_bounds(rows, base)) {
     frame[7] = SYSCALL_ERROR;
     return (uint32_t) frame;
   }
@@ -386,7 +399,7 @@ static uint32_t sys_remove_dir(uint32_t *frame)
 
   uint32_t base = frame[6];
 
-  if (!check_in_bounds(rows, base, NAME_LEN)) {
+  if (!check_name_in_bounds(rows, base)) {
     frame[7] = SYSCALL_ERROR;
     return (uint32_t) frame;
   }
@@ -481,7 +494,7 @@ static uint32_t sys_make_inode(uint32_t *frame)
   uint32_t base = frame[6];
   uint32_t *fs_out = (uint32_t *) frame[5];
 
-  if (!check_in_bounds(rows, base, NAME_LEN)) {
+  if (!check_name_in_bounds(rows, base)) {
     frame[7] = SYSCALL_ERROR;
     return (uint32_t) frame;
   }

@@ -251,6 +251,9 @@ static void args_to_argv(const char *path, char *args, uint32_t *argc_out, char 
     argv[argv_idx++] = split_args;
     split(split_args, &split_args);
   }
+  
+  if (argv_idx >= 2)
+    argv[1] = (char *) return_path(argv[1]);
 
   *argc_out = argv_idx;
 
