@@ -94,7 +94,7 @@ a more versatile replacement for VGA, manually drawing each pixel based off of a
 ## function analysis 
 
 ### `void fb_init(MBIInfo *info)`
-initializes the framebuffer (first ensures hardware compatibility) by checking the `MBIInfo *info`, which contains information about the framebuffer. sets all the global variables up and `kmalloc()`s space for `shadow`. also zeroes the framebuffer with `memset()`
+initializes the framebuffer (first ensures hardware compatibility) by checking the `MBIInfo *info`, which contains information about the framebuffer. sets all the global variables up and `kmalloc()`s space for `shadow`. also zeroes the framebuffer with `memset()`, also lowers the `kernel_ceiling` to below the framebuffer's reserved space
 
 ### `static void draw_cursor(void)`
 draws the cursor at the current `col` and `row`, and archives the position in `cursor_col` and `cursor_row`

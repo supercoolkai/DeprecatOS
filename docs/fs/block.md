@@ -105,3 +105,6 @@ a wrapper of `write_inode()` which wires it into the `bgdt`.
 
 ### `uint32_t truncate_inode(struct fs_info *fs, uint32_t inode_n, uint32_t new_size, struct ext2_inode *out)`
 sets the given `fs`'s `inode_n`'s size to `new_size`. cannot increase size 
+
+### `uint32_t read_from_offset(struct fs_info *fs, struct ext2_inode inode, uint8_t *buf, uint32_t offset, uint32_t length)`
+reads the inode's contents into a given buffer with length `length`, and offset `offset`.
