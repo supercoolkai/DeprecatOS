@@ -270,7 +270,7 @@ void teardown_tree(uint32_t tree_addr)
           PAGE_SIZE);
 
         for (uint32_t k = 0; k < PAGE_SIZE / sizeof(uint64_t); k++) {
-          if (!(window[k] & PAGE_PRESENT))
+          if (!(window[k] & PAGE_PRESENT) || (window[k] & PAGE_BORROWED))
             continue;
           free_frame((phys_addr_t){window[k] & PAE_ENTRY_ADDR_MASK});
         }
@@ -289,7 +289,7 @@ void teardown_tree(uint32_t tree_addr)
       uint32_t *window = (uint32_t *)(WINDOW_BASE + (i * PAGE_SIZE));
 
       for (uint32_t j = 0; j < PAGE_SIZE / sizeof(uint32_t); j++) {
-        if (!(window[j] & PAGE_PRESENT))
+        if (!(window[j] & PAGE_PRESENT) || (window[j] & PAGE_BORROWED))
           continue;
         free_frame((phys_addr_t){(uint64_t)(window[j] & (~0xFFFu))});
       }
@@ -472,7 +472,7 @@ uint32_t get_tree_size(uint32_t tree_addr)
           PAGE_SIZE);
 
         for (uint32_t k = 0; k < PAGE_SIZE / sizeof(uint64_t); k++) {
-          if (!(window[k] & PAGE_PRESENT))
+          if (!(window[k] & PAGE_PRESENT) || (window[k] & PAGE_BORROWED))
             continue;
           frames++;
         }
@@ -490,7 +490,7 @@ uint32_t get_tree_size(uint32_t tree_addr)
       uint32_t *window = (uint32_t *)(WINDOW_BASE + (i * PAGE_SIZE));
 
       for (uint32_t j = 0; j < PAGE_SIZE / sizeof(uint32_t); j++) {
-        if (!(window[j] & PAGE_PRESENT))
+        if (!(window[j] & PAGE_PRESENT) || (window[j] & PAGE_BORROWED))
           continue;
         frames++;
       }
@@ -541,7 +541,7 @@ bool copy_tree(uint32_t tree_addr, uint32_t *tree_out)
           PAGE_SIZE);
 
         for (uint32_t k = 0; k < PAGE_SIZE / sizeof(uint64_t); k++) {
-          if (!(window[k] & PAGE_PRESENT))
+          if (!(window[k] & PAGE_PRESENT) || (window[k] & PAGE_BORROWED))
             continue;
           
           phys_addr_t phys = alloc_frame();
@@ -571,7 +571,7 @@ bool copy_tree(uint32_t tree_addr, uint32_t *tree_out)
       uint32_t *window = (uint32_t *)(WINDOW_BASE + (i * PAGE_SIZE));
 
       for (uint32_t j = 0; j < PAGE_SIZE / sizeof(uint32_t); j++) {
-        if (!(window[j] & PAGE_PRESENT))
+        if (!(window[j] & PAGE_PRESENT) || (window[j] & PAGE_BORROWED))
           continue;
         phys_addr_t phys = alloc_frame();
         if (!phys.addr)
