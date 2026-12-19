@@ -8,6 +8,7 @@
 #include "memory/boundaries/boundaries.h"
 
 #define HISTORY_LINES 256
+#define PROC_FB_START 0x70000000
 
 extern uint8_t font8x16[];
 
@@ -49,7 +50,25 @@ static int head;
 static int count;
 static int view_offset;
 
+static uint32_t phys_start;
+static uint32_t size;
+static uint32_t sub_page_off;
+
 static bool scrollback_on;
+
+void map_fb_pages(uint32_t tree_addr)
+{
+  for (uint32_t off = 0; off < size; off += PAGE_SIZE) {
+    map_kernel_page(tree_addr, PROC_FB_START + off, (phys_addr_t){phys_start + off}, PAGE_PRESENT | PAGE_RW | PAGE_NX | PAGE_USER | PAGE_BORROWED);
+  }
+}
+
+void unmap_fb_pages(uint32_t tree_addr)
+{
+  for (uint32_t off = 0; off < size; off += PAGE_SIZE) {
+    unmap_kernel_page(tree_addr, PROC_FB_START + off);
+  }
+}
 
 void fb_init(MBIInfo *info)
 {
@@ -78,11 +97,12 @@ void fb_init(MBIInfo *info)
   }
   
   // identity mapping
-  uint32_t phys_start = info->framebuffer_addrLo & ~0xFFFu;
+  phys_start = info->framebuffer_addrLo & ~0xFFFu;
+  sub_page_off = info->framebuffer_addrLo & 0xFFFu;
   uint32_t phys_end_no_round = info->framebuffer_addrLo + info->framebuffer_pitch * info->framebuffer_height;
   uint32_t phys_end = (phys_end_no_round + 0xFFF) & ~0xFFFu;
 
-  uint32_t size = phys_end - phys_start;
+  size = phys_end - phys_start;
   uint32_t virt_end = kernel_ceiling;
   uint32_t virt_start = virt_end - size;
 
@@ -473,4 +493,15 @@ void fb_clear_screen(void)
 void fb_set_scrollback(bool b)
 {
   scrollback_on = b;
+}
+
+bool fb_get_mem_info(uint32_t *width_out, uint32_t *height_out, uint32_t *pitch_out, uint32_t *sub_page_off_out)
+{
+  if (!width || !height || !pitch)
+    return false;
+  *width_out = width;
+  *height_out = height;
+  *pitch_out = pitch;
+  *sub_page_off_out = sub_page_off;
+  return true;
 }

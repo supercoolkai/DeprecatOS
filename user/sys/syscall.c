@@ -44,6 +44,7 @@
 #define SYS_WAIT 41
 #define SYS_EXEC 42
 #define SYS_PID_ALIVE 43
+#define SYS_GET_FB_MEM_INFO 44
 
 uint32_t write_char(char c)
 {
@@ -540,6 +541,17 @@ uint32_t pid_alive(uint32_t pid)
     "int $0x80"
     : "=a" (result)
     : "a" (SYS_PID_ALIVE), "b" (pid)
+  );
+  return result;
+}
+
+uint32_t get_fb_mem_info(struct fb_mem_info *info_out)
+{
+  uint32_t result;
+  __asm__ volatile (
+    "int $0x80"
+    : "=a" (result)
+    : "a" (SYS_GET_FB_MEM_INFO), "b" ((uint32_t) info_out): "memory"
   );
   return result;
 }

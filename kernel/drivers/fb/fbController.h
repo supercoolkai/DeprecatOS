@@ -24,5 +24,8 @@ void fb_clear_screen(void);
 void fb_scrollback(int delta);
 void fb_set_scrollback(bool b);
 void fb_get_cursor(uint32_t *row_out, uint32_t *col_out);
+void map_fb_pages(uint32_t tree_addr);
+void unmap_fb_pages(uint32_t tree_addr);
+bool fb_get_mem_info(uint32_t *width_out, uint32_t *height_out, uint32_t *pitch_out, uint32_t *sub_page_off_out);
 
 #endif

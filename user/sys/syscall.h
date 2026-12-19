@@ -47,5 +47,6 @@ uint32_t fork(void);
 uint32_t wait(uint32_t pid);
 uint32_t exec(const char *path, char **args, uint32_t args_len);
 uint32_t pid_alive(uint32_t pid);
+uint32_t get_fb_mem_info(struct fb_mem_info *info_out);
 
 #endif

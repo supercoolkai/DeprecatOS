@@ -1140,6 +1140,35 @@ static uint32_t sys_pid_alive(uint32_t *frame)
   return (uint32_t) frame;
 }
 
+static uint32_t sys_get_fb_mem_info(uint32_t *frame)
+{
+  uint32_t base = frame[4];
+  struct region_row *rows = get_current_rows();
+  if (!check_in_bounds(rows, base, sizeof(struct fb_mem_info))) {
+    frame[7] = SYSCALL_ERROR;
+    return (uint32_t) frame;
+  }
+  struct fb_mem_info *info_out = (struct fb_mem_info *) frame[4];
+
+  uint32_t width;
+  uint32_t height;
+  uint32_t pitch;
+  uint32_t sub_page_off;
+
+  if (!fb_get_mem_info(&width, &height, &pitch, &sub_page_off)) {
+    frame[7] = SYSCALL_ERROR;
+    return (uint32_t) frame;
+  }
+
+  info_out->width = width;
+  info_out->height = height;
+  info_out->pitch = pitch;
+  info_out->sub_page_off = sub_page_off;
+
+  frame[7] = 0;
+  return (uint32_t) frame;
+}
+
 static uint32_t (*syscall_table[])(uint32_t *) = {
   sys_write_char,
   sys_write_string,
@@ -1184,6 +1213,7 @@ static uint32_t (*syscall_table[])(uint32_t *) = {
   sys_wait,
   sys_exec,
   sys_pid_alive,
+  sys_get_fb_mem_info,
 };
 
 void syscall_init(void)
