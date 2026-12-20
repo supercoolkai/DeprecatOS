@@ -1,4 +1,5 @@
 #include <stdint.h>
+#include "drivers/fb/fbController.h"
 #include "portio/portio.h"
 #include "drivers/timer/timerController.h"
 #include "idt/idtController.h"
@@ -120,6 +121,8 @@ uint32_t timer_irq_handler(uint32_t esp)
   tick++;
 
   outb(PIC1_CMD, PIC_EOI);
+
+  fb_enforce_deadline();
 
   return schedule(esp);
 }

@@ -7,6 +7,8 @@
 
 #include "memory/mmap/memoryMap.h"
 
+#define TIME_BUSY_KICK_THRESHOLD 30000
+
 typedef struct {
   unsigned char c;
   unsigned char color;
@@ -15,6 +17,10 @@ typedef struct {
 typedef struct {
   uint32_t pid;
   bool mapped;
+
+  bool busy;
+  bool switch_asked;
+  uint64_t finish_deadline; // NOTE: in ticks
 } screen_holder;
 
 typedef struct screen_hold_req {
@@ -43,8 +49,11 @@ screen_hold_req *fb_get_request(uint32_t pid);
 bool fb_request_exists(uint32_t pid);
 bool fb_request_screen(uint32_t pid);
 bool fb_remove_request(uint32_t pid);
-bool fb_switch_holder(void);
+bool fb_switch_holder(bool skip_kernel);
 screen_holder *fb_get_holder(void);
 void fb_schedule_holder(void);
+bool fb_line_empty(void);
+bool fb_request_switch(void);
+bool fb_enforce_deadline(void);
 
 #endif

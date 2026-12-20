@@ -25,6 +25,7 @@ typedef struct Process{
   uint32_t asleep_for;
 
   bool adopted;
+  bool owes_unmap;
 } Process;
 
 void pqueue_init(void);

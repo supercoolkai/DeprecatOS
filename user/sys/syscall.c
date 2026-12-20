@@ -47,6 +47,8 @@
 #define SYS_GET_FB_MEM_INFO 44
 #define SYS_REQUEST_SCREEN 45
 #define SYS_RELEASE_SCREEN 46
+#define SYS_START_DRAWING 47
+#define SYS_DONE_DRAWING 48
 
 uint32_t write_char(char c)
 {
@@ -576,6 +578,28 @@ uint32_t release_screen(void)
     "int $0x80"
     : "=a" (result)
     : "a" (SYS_RELEASE_SCREEN)
+  );
+  return result;
+}
+
+uint32_t start_drawing(bool wait)
+{
+  uint32_t result;
+  __asm__ volatile (
+    "int $0x80"
+    : "=a" (result)
+    : "a" (SYS_START_DRAWING), "b" ((uint32_t) wait)
+  );
+  return result;
+}
+
+uint32_t done_drawing(void)
+{
+  uint32_t result;
+  __asm__ volatile (
+    "int $0x80"
+    : "=a" (result)
+    : "a" (SYS_DONE_DRAWING)
   );
   return result;
 }

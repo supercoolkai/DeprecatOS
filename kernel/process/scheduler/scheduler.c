@@ -33,6 +33,7 @@ void scheduler_init(void)
   p->parent_pid = 0;
   p->asleep_for = 0;
   p->adopted = false;
+  p->owes_unmap = false;
   proc_head = p;
 }
 
@@ -84,6 +85,7 @@ static Process *create_proc_no_forgery(void)
   p->parent_pid = 0;
   p->asleep_for = 0;
   p->adopted = false;
+  p->owes_unmap = false;
 
   return p;
 }
@@ -221,7 +223,7 @@ uint32_t kill_current(void)
   
   screen_holder *holder = fb_get_holder();
   if (holder->pid == victim->pid) {
-    fb_switch_holder();
+    fb_switch_holder(true);
   }
   else{
     fb_remove_request(victim->pid);
@@ -486,4 +488,24 @@ bool wake(uint32_t addr)
   }
 
   return woken;
+}
+
+bool get_current_unmap_debt(void)
+{
+  return current->owes_unmap;
+}
+
+void set_current_unmap_debt(bool new_status)
+{
+  current->owes_unmap = new_status;
+}
+
+bool set_process_unmap_debt(uint32_t pid, bool new_status)
+{
+  Process *p;
+  if (!find_process(pid, &p)) {
+    return false;
+  }
+  p->owes_unmap = new_status;
+  return true;
 }

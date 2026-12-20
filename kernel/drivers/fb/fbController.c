@@ -1,4 +1,5 @@
 #include "drivers/fb/fbController.h"
+#include "drivers/timer/timerController.h"
 #include "process/scheduler/scheduler.h"
 #include "kprintf/kprintf.h"
 #include "memory/mmap/memoryMap.h"
@@ -109,6 +110,9 @@ void fb_init(MBIInfo *info)
 
   holder->pid = 0;
   holder->mapped = false;
+  holder->busy = false;
+  holder->switch_asked = false;
+  holder->finish_deadline = 0;
 
   // identity mapping
   phys_start = info->framebuffer_addrLo & ~0xFFFu;
@@ -628,20 +632,50 @@ bool fb_remove_request(uint32_t pid)
   return success;
 }
 
-bool fb_switch_holder(void)
+bool fb_switch_holder(bool skip_kernel)
 {
   if (!req_head){
     holder->pid = 0;
     holder->mapped = false;
+    holder->busy = false;
+    holder->switch_asked = false;
+    holder->finish_deadline = 0;
     return false;
   }
+  
+  screen_hold_req *victim;
+  if (skip_kernel) {
+    screen_hold_req *curr_walk = req_head;
+    screen_hold_req *prev = NULL;
+    while (curr_walk && !curr_walk->pid) {
+      prev = curr_walk;
+      curr_walk = curr_walk->next;
+    }
 
-  screen_hold_req *victim = req_head;
+    if (!curr_walk) {
+      curr_walk = req_head;
+      prev = NULL;
+    }
 
-  holder->pid = req_head->pid;
-  req_head = req_head->next;
+    if (prev) {
+      prev->next = curr_walk->next;
+    }
+    else{
+      req_head = curr_walk->next;
+    }
+
+    holder->pid = curr_walk->pid;
+    victim = curr_walk;
+  }
+  else{
+    victim = req_head;
+    holder->pid = req_head->pid;
+    req_head = req_head->next;
+  }
 
   holder->mapped = false;
+  holder->busy = wake((uint32_t) victim);
+  holder->switch_asked = false;
 
   kfree(victim);
 
@@ -656,7 +690,13 @@ screen_holder *fb_get_holder(void)
 void fb_schedule_holder(void)
 {
   uint32_t curr_pid = get_current_pid();
-  
+  bool curr_debt = get_current_unmap_debt();
+
+  if (curr_debt) {
+    unmap_fb_pages(get_current_tree());
+    set_current_unmap_debt(false);
+  }
+
   if (holder->pid == curr_pid && !holder->mapped){
     map_fb_pages(get_current_tree());
     holder->mapped = true;
@@ -668,4 +708,45 @@ void fb_schedule_holder(void)
   else{
     fb_set_graphics_mode(false);
   }
+}
+
+bool fb_line_empty(void)
+{
+  return req_head == NULL;
+}
+
+bool fb_request_switch(void)
+{
+  if (holder->busy && holder->switch_asked && holder->finish_deadline < timer_get_tick()) {
+    if (holder->pid)
+      set_process_unmap_debt(holder->pid, true);
+    fb_switch_holder(false);
+    fb_schedule_holder();
+    return true;
+  }
+  else if (!holder->busy){
+    fb_request_screen(holder->pid);
+    if (holder->pid) 
+      set_process_unmap_debt(holder->pid, true);
+
+    fb_switch_holder(false);
+    fb_schedule_holder();
+    return true;
+  }
+  
+  if (!holder->switch_asked){
+    holder->switch_asked = true;
+    holder->finish_deadline = timer_get_tick() + TIME_BUSY_KICK_THRESHOLD;
+  }
+
+  return false;
+}
+
+bool fb_enforce_deadline(void)
+{
+  if (holder && holder->busy && holder->switch_asked && holder->finish_deadline < timer_get_tick()) {
+    fb_request_switch();
+    return true;
+  }
+  return false;
 }

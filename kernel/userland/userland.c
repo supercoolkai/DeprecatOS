@@ -83,7 +83,7 @@ uint32_t exec(const char *path, char *args, uint32_t args_count, uint32_t args_s
     uint32_t curr_pid = get_current_pid();
     screen_holder *holder = fb_get_holder();
     if (holder->pid == curr_pid) {
-      fb_switch_holder();
+      fb_switch_holder(true);
       fb_schedule_holder();
     }
     else{

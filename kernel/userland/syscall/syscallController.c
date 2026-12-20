@@ -1178,13 +1178,15 @@ static uint32_t sys_request_screen(uint32_t *frame)
     frame[7] = 1;
     return (uint32_t) frame;
   }
-  else if (!holder->pid){
+  else if (!holder->pid && fb_line_empty()){
     if (!fb_request_screen(curr_pid)) {
       frame[7] = SYSCALL_ERROR;
       return (uint32_t) frame;
     }
-    fb_switch_holder();
+    fb_switch_holder(true);
     fb_schedule_holder();
+
+    fb_request_screen(0);
 
     frame[7] = 1;
     return (uint32_t) frame;
@@ -1206,12 +1208,54 @@ static uint32_t sys_release_screen(uint32_t *frame)
 
   if (holder->pid == curr_pid) {
     unmap_fb_pages(get_current_tree());
-    fb_switch_holder();
+    fb_switch_holder(true);
     fb_schedule_holder();
     frame[7] = 0;
     return (uint32_t) frame;
   }
 
+  frame[7] = SYSCALL_ERROR;
+  return (uint32_t) frame;
+}
+
+static uint32_t sys_start_draw(uint32_t *frame)
+{
+  uint32_t curr_pid = get_current_pid();
+  screen_holder *holder = fb_get_holder();
+  screen_hold_req *req = fb_get_request(curr_pid);
+
+  bool wait = (bool) frame[4];
+  
+  if (holder->pid == curr_pid) {
+    holder->busy = true;
+    frame[7] = 1;
+    return (uint32_t) frame;
+  }
+  else if (req) {
+    if (wait) {
+      frame[7] = 1;
+      return sleep((uint32_t) req, frame);
+    }
+    frame[7] = 0;
+    return (uint32_t) frame;
+  }
+
+  frame[7] = SYSCALL_ERROR;
+  return (uint32_t) frame; // NOTE: must call sys_request_screen first
+}
+
+static uint32_t sys_done_drawing(uint32_t *frame)
+{
+  uint32_t curr_pid = get_current_pid();
+  screen_holder *holder = fb_get_holder();
+
+  if (holder->pid == curr_pid) {
+    holder->busy = false;
+    if (holder->switch_asked)
+      fb_request_switch();
+    frame[7] = 0;
+    return (uint32_t) frame;
+  }
   frame[7] = SYSCALL_ERROR;
   return (uint32_t) frame;
 }
@@ -1263,6 +1307,8 @@ static uint32_t (*syscall_table[])(uint32_t *) = {
   sys_get_fb_mem_info,
   sys_request_screen,
   sys_release_screen,
+  sys_start_draw,
+  sys_done_drawing,
 };
 
 void syscall_init(void)
