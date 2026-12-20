@@ -45,6 +45,8 @@
 #define SYS_EXEC 42
 #define SYS_PID_ALIVE 43
 #define SYS_GET_FB_MEM_INFO 44
+#define SYS_REQUEST_SCREEN 45
+#define SYS_RELEASE_SCREEN 46
 
 uint32_t write_char(char c)
 {
@@ -552,6 +554,28 @@ uint32_t get_fb_mem_info(struct fb_mem_info *info_out)
     "int $0x80"
     : "=a" (result)
     : "a" (SYS_GET_FB_MEM_INFO), "b" ((uint32_t) info_out): "memory"
+  );
+  return result;
+}
+
+uint32_t request_screen(void)
+{
+  uint32_t result;
+  __asm__ volatile (
+    "int $0x80"
+    : "=a" (result)
+    : "a" (SYS_REQUEST_SCREEN)
+  );
+  return result;
+}
+
+uint32_t release_screen(void)
+{
+  uint32_t result;
+  __asm__ volatile (
+    "int $0x80"
+    : "=a" (result)
+    : "a" (SYS_RELEASE_SCREEN)
   );
   return result;
 }

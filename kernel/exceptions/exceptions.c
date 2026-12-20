@@ -117,6 +117,8 @@ void exceptions_init(void)
 }
 
 void panic(char *msg) {
+  fb_set_graphics_mode(false);
+
   fb_draw_char_upd('\n', RED);
   fb_draw_string(msg, RED);
 
@@ -132,6 +134,8 @@ uint32_t exception_handler(uint32_t esp)
   uint32_t error_code = frame[FRAME_ERROR_CODE_INDEX_EXCEPTION];
 
   if(!(vector == PAGE_FAULT_VECTOR && cr2 >= KERNEL_END) && !(frame[FRAME_CS_INDEX_EXCEPTION] & 3)) {
+    fb_set_graphics_mode(false);
+
     serial_write_string(exc_names[vector]);
     fb_draw_string(exc_names[vector], RED);
 

@@ -49,6 +49,8 @@ uint32_t schedule(uint32_t esp)
     tss_set_esp(current->malloc_addr + STACK_SIZE); 
 
   write_cr3(current->tree_addr);
+  
+  fb_schedule_holder();
 
   return current->esp;
 }
@@ -221,6 +223,15 @@ uint32_t kill_current(void)
   teardown_tree(victim->tree_addr);
   write_cr3(current->tree_addr);
   teardown_root(victim->tree_addr);
+  
+  screen_holder *holder = fb_get_holder();
+  if (holder->pid == victim->pid) {
+    fb_switch_holder();
+  }
+  else{
+    fb_remove_request(victim->pid);
+  }
+  fb_schedule_holder();
 
   if (proc_head == victim){
     proc_head = victim->next;
@@ -403,6 +414,8 @@ static uint32_t sleep_on_pid(uint32_t pid, uint32_t *frame)
     tss_set_esp(current->malloc_addr + STACK_SIZE); 
 
   write_cr3(current->tree_addr);
+
+  fb_schedule_holder();
 
   return current->esp;
 }

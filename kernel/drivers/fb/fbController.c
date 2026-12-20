@@ -1,4 +1,5 @@
 #include "drivers/fb/fbController.h"
+#include "process/scheduler/scheduler.h"
 #include "kprintf/kprintf.h"
 #include "memory/mmap/memoryMap.h"
 #include "memory/paging/paging.h"
@@ -55,6 +56,10 @@ static uint32_t size;
 static uint32_t sub_page_off;
 
 static bool scrollback_on;
+static bool graphics_mode_on;
+
+static screen_hold_req *req_head;
+static screen_holder *holder;
 
 void map_fb_pages(uint32_t tree_addr)
 {
@@ -95,7 +100,16 @@ void fb_init(MBIInfo *info)
     for (;;)
       __asm__ volatile("hlt");
   }
+
+  graphics_mode_on = false;
   
+  while (!holder){ // NOTE: Just wait for memory to exist cuz this is critical
+    holder = kmalloc(sizeof(screen_holder));
+  }
+
+  holder->pid = 0;
+  holder->mapped = false;
+
   // identity mapping
   phys_start = info->framebuffer_addrLo & ~0xFFFu;
   sub_page_off = info->framebuffer_addrLo & 0xFFFu;
@@ -151,6 +165,8 @@ void fb_init(MBIInfo *info)
 
 static void draw_cursor(void)
 {
+  if (graphics_mode_on)
+    return;
   uint32_t color_val = palette[WHITE];
 
   for(int r = 0; r < GLYPH_HEIGHT; r++){
@@ -180,7 +196,7 @@ static void draw_cursor(void)
 
 static void blit_glyph(int r, int c, unsigned char ch, unsigned char color)
 {
-  if (color >= PALETTE_SIZE) 
+  if (color >= PALETTE_SIZE || graphics_mode_on) 
     return;
 
   uint32_t color_val = palette[color];
@@ -225,6 +241,8 @@ static void draw_char(unsigned char c, unsigned char color)
 
 static void del_cursor(void)
 {
+  if (graphics_mode_on)
+    return;
   int backup_row = row;
   int backup_col = col;
 
@@ -266,6 +284,9 @@ static void scroll(void)
   
   row = rows-1;
   col = 0;
+  
+  if (graphics_mode_on)
+    return;
 
   memmove((uint8_t *) base,
          (const uint8_t *) base + GLYPH_HEIGHT * pitch,
@@ -504,4 +525,147 @@ bool fb_get_mem_info(uint32_t *width_out, uint32_t *height_out, uint32_t *pitch_
   *pitch_out = pitch;
   *sub_page_off_out = sub_page_off;
   return true;
+}
+
+void fb_set_graphics_mode(bool b)
+{
+  if (graphics_mode_on && !b) {
+    graphics_mode_on=  b;
+
+    memset((uint8_t *) base, 0, pitch * height);
+
+    for (int r = 0; r < rows; r++){
+      int logical = count + r - view_offset;
+
+      FBChar *src;
+      if (logical < count)
+        src = &history[((head - count + logical + HISTORY_LINES) % HISTORY_LINES) * cols];
+      else
+        src = &shadow[(logical - count) * cols];
+
+      for (int c = 0; c < cols; c++)
+        blit_glyph(r, c, src[c].c, src[c].color);
+    }
+
+    if (view_offset == 0)
+      draw_cursor();
+
+    return;
+  }
+  graphics_mode_on=  b;
+}
+
+screen_hold_req *fb_get_request(uint32_t pid)
+{
+  screen_hold_req *curr_walk = req_head;
+  while (curr_walk && curr_walk->pid != pid) 
+    curr_walk = curr_walk->next;
+
+  return curr_walk;
+}
+
+bool fb_request_exists(uint32_t pid)
+{
+  return fb_get_request(pid) != NULL;
+}
+
+bool fb_request_screen(uint32_t pid)
+{
+  if (fb_request_exists(pid))
+    return false;
+  
+  screen_hold_req *req = kmalloc(sizeof(screen_hold_req));
+  
+  if (!req)
+    return false;
+
+  req->pid = pid;
+  req->next = NULL;
+
+  screen_hold_req *curr_walk = req_head;
+  screen_hold_req *prev = NULL;
+
+  while (curr_walk) {
+    prev = curr_walk;
+    curr_walk = curr_walk->next;
+  }
+
+  if (!prev) {
+    req_head = req;
+    return true;
+  }
+
+  prev->next = req;
+
+  return true;
+}
+
+bool fb_remove_request(uint32_t pid)
+{
+  bool success = false;
+  screen_hold_req *curr_walk = req_head;
+  screen_hold_req *prev = NULL;
+
+  while (curr_walk) {
+    screen_hold_req *next = curr_walk->next;
+    if (curr_walk->pid == pid) {
+      success = true;
+      kfree(curr_walk);
+      if (prev) {
+        prev->next = next;
+      }
+      else{
+        req_head = next;
+      }
+    }
+    else{
+      prev = curr_walk;
+    }
+
+    curr_walk = next;
+  }
+
+  return success;
+}
+
+bool fb_switch_holder(void)
+{
+  if (!req_head){
+    holder->pid = 0;
+    holder->mapped = false;
+    return false;
+  }
+
+  screen_hold_req *victim = req_head;
+
+  holder->pid = req_head->pid;
+  req_head = req_head->next;
+
+  holder->mapped = false;
+
+  kfree(victim);
+
+  return true;
+}
+
+screen_holder *fb_get_holder(void)
+{
+  return holder;
+}
+
+void fb_schedule_holder(void)
+{
+  uint32_t curr_pid = get_current_pid();
+  
+  if (holder->pid == curr_pid && !holder->mapped){
+    map_fb_pages(get_current_tree());
+    holder->mapped = true;
+  }
+  
+  if (holder->pid) {
+    fb_set_graphics_mode(true);
+  }
+  else{
+    fb_set_graphics_mode(false);
+  }
 }

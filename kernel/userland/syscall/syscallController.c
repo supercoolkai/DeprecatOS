@@ -1169,6 +1169,53 @@ static uint32_t sys_get_fb_mem_info(uint32_t *frame)
   return (uint32_t) frame;
 }
 
+static uint32_t sys_request_screen(uint32_t *frame)
+{
+  uint32_t curr_pid = get_current_pid();
+  screen_holder *holder = fb_get_holder();
+
+  if (holder->pid == curr_pid) {
+    frame[7] = 1;
+    return (uint32_t) frame;
+  }
+  else if (!holder->pid){
+    if (!fb_request_screen(curr_pid)) {
+      frame[7] = SYSCALL_ERROR;
+      return (uint32_t) frame;
+    }
+    fb_switch_holder();
+    fb_schedule_holder();
+
+    frame[7] = 1;
+    return (uint32_t) frame;
+  }
+  else{
+    if (!fb_request_screen(curr_pid)) {
+      frame[7] = SYSCALL_ERROR;
+      return (uint32_t) frame;
+    }
+    frame[7] = 0;
+    return (uint32_t) frame;
+  }
+}
+
+static uint32_t sys_release_screen(uint32_t *frame)
+{
+  uint32_t curr_pid = get_current_pid();
+  screen_holder *holder = fb_get_holder();
+
+  if (holder->pid == curr_pid) {
+    unmap_fb_pages(get_current_tree());
+    fb_switch_holder();
+    fb_schedule_holder();
+    frame[7] = 0;
+    return (uint32_t) frame;
+  }
+
+  frame[7] = SYSCALL_ERROR;
+  return (uint32_t) frame;
+}
+
 static uint32_t (*syscall_table[])(uint32_t *) = {
   sys_write_char,
   sys_write_string,
@@ -1214,6 +1261,8 @@ static uint32_t (*syscall_table[])(uint32_t *) = {
   sys_exec,
   sys_pid_alive,
   sys_get_fb_mem_info,
+  sys_request_screen,
+  sys_release_screen,
 };
 
 void syscall_init(void)
