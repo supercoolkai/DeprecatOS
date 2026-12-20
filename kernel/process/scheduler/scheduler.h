@@ -52,6 +52,8 @@ bool find_pid_death(uint32_t pid);
 void enter_proc(uint32_t frame_addr);
 uint32_t fork(uint32_t *frame);
 uint32_t wait(uint32_t pid, uint32_t *frame);
+bool wake(uint32_t addr);
+uint32_t sleep(uint32_t addr, uint32_t *frame);
 
 #endif
 

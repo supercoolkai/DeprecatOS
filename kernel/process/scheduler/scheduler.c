@@ -169,12 +169,7 @@ uint32_t kill_current(void)
   Process *victim_parent;
 
   if (victim->parent_pid && find_process(victim->parent_pid, &victim_parent)) {
-    if (victim_parent->asleep_for == victim->pid) {
-      victim_parent->asleep_for = 0;
-      pqueue_push(victim_parent);
-    }
-
-    else if (!victim->adopted && !create_death_record(victim)){
+    if (!wake((uint32_t)victim) && !victim->adopted && !create_death_record(victim)){
       panic("KERNEL PANIC: Failed to create a death record for a killed process");
     }
   }
@@ -400,14 +395,14 @@ uint32_t fork(uint32_t *frame)
   return p->pid;
 }
 
-static uint32_t sleep_on_pid(uint32_t pid, uint32_t *frame)
+uint32_t sleep(uint32_t addr, uint32_t *frame)
 {
-  if (pqueue_is_empty()){ 
+  if (pqueue_is_empty()){
     panic("\nEPIC SLEEP FAIL\n");
   }
 
   current->esp = (uint32_t) frame;
-  current->asleep_for = pid;
+  current->asleep_for = addr;
   current = pqueue_pop();
   
   if(current->malloc_addr != 0)
@@ -435,9 +430,15 @@ uint32_t wait(uint32_t pid, uint32_t *frame)
       frame[7] = 0;
       return (uint32_t) frame;
     }
+
+    Process *p;
+    if (!find_process(pid, &p)) {
+      frame[7] = 0;
+      return (uint32_t) frame;
+    }
     
     frame[7] = GENERAL_SUCCESS;
-    return sleep_on_pid(pid, frame);
+    return sleep((uint32_t) p, frame);
   }
   else {
     if (!find_death_record(pid, &record)){
@@ -467,4 +468,22 @@ uint32_t wait(uint32_t pid, uint32_t *frame)
 
   frame[7] = GENERAL_SUCCESS;
   return (uint32_t) frame;
+}
+
+bool wake(uint32_t addr)
+{
+  bool woken = false;
+
+  Process *curr_walk = proc_head;
+  
+  while (curr_walk) {
+    if (curr_walk->asleep_for == addr) {
+      curr_walk->asleep_for = 0;
+      pqueue_push(curr_walk);
+      woken = true;
+    }
+    curr_walk = curr_walk->next;
+  }
+
+  return woken;
 }
