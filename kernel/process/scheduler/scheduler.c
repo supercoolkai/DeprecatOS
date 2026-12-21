@@ -10,6 +10,7 @@
 #include "gdt/segments.h"
 #include "memory/boundaries/boundaries.h"
 #include "exceptions/exceptions.h"
+#include "process/channel/channel.h"
 #include "errors.h"
 #include <stddef.h>
 
@@ -35,6 +36,10 @@ void scheduler_init(void)
   p->adopted = false;
   p->owes_unmap = false;
   proc_head = p;
+
+  for (uint32_t i = 0; i < MAX_FDS; i++) {
+    p->fds[i] = (proc_fd) {NULL, FILE_EMPTY};
+  }
 }
 
 uint32_t schedule(uint32_t esp)
@@ -86,6 +91,10 @@ static Process *create_proc_no_forgery(void)
   p->asleep_for = 0;
   p->adopted = false;
   p->owes_unmap = false;
+  
+  for (uint32_t i = 0; i <MAX_FDS; i++) {
+    p->fds[i] = (proc_fd) {NULL, FILE_EMPTY};
+  }
 
   return p;
 }
@@ -169,6 +178,10 @@ uint32_t kill_current(void)
 {
   Process *victim = current;
   Process *victim_parent;
+  
+  for (uint32_t i = 0; i < MAX_FDS; i++) {
+    close_fd_n(victim->fds, i);
+  }
 
   if (victim->parent_pid && find_process(victim->parent_pid, &victim_parent)) {
     if (!wake((uint32_t)victim) && !victim->adopted && !create_death_record(victim)){
@@ -380,6 +393,11 @@ uint32_t fork(uint32_t *frame)
   for (uint32_t i = 0; i < MAX_ROWS; i++) {
     p->user_mem_rows[i] = current->user_mem_rows[i];
   }
+  
+  for (uint32_t i = 0; i <MAX_FDS; i++) {
+    p->fds[i] = current->fds[i];
+    inc_channel_user_cnt(p->fds[i].ptr, p->fds[i].type);
+  }
 
   p->tree_addr = tree_addr;
 
@@ -508,4 +526,9 @@ bool set_process_unmap_debt(uint32_t pid, bool new_status)
   }
   p->owes_unmap = new_status;
   return true;
+}
+
+proc_fd *get_current_fds(void)
+{
+  return current->fds;
 }

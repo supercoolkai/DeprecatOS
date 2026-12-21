@@ -49,6 +49,9 @@
 #define SYS_RELEASE_SCREEN 46
 #define SYS_START_DRAWING 47
 #define SYS_DONE_DRAWING 48
+#define SYS_CREATE_CHANNEL 49
+#define SYS_CLOSE_FD 50
+#define SYS_DUP_FD 51
 
 uint32_t write_char(char c)
 {
@@ -600,6 +603,39 @@ uint32_t done_drawing(void)
     "int $0x80"
     : "=a" (result)
     : "a" (SYS_DONE_DRAWING)
+  );
+  return result;
+}
+
+uint32_t create_channel(uint32_t *fds_out)
+{
+  uint32_t result;
+  __asm__ volatile (
+    "int $0x80"
+    : "=a" (result)
+    : "a" (SYS_CREATE_CHANNEL), "b" ((uint32_t) fds_out): "memory"
+  );
+  return result;
+}
+
+uint32_t close_fd(uint32_t n)
+{
+  uint32_t result;
+  __asm__ volatile (
+    "int $0x80"
+    : "=a" (result)
+    : "a" (SYS_CLOSE_FD), "b" (n)
+  );
+  return result;
+}
+
+uint32_t dup_fd(uint32_t a, uint32_t n)
+{
+  uint32_t result;
+  __asm__ volatile (
+    "int $0x80"
+    : "=a" (result)
+    : "a" (SYS_DUP_FD), "b" (a), "c" (n)
   );
   return result;
 }

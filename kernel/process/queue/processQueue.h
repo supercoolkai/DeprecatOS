@@ -4,6 +4,7 @@
 #include <stdint.h>
 #include <stdbool.h>
 #include "memory/boundaries/boundaries.h"
+#include "process/fd/fd.h"
 
 #define PQUEUE_SIZE_ELEMENTS 256
 
@@ -26,6 +27,8 @@ typedef struct Process{
 
   bool adopted;
   bool owes_unmap;
+
+  proc_fd fds[MAX_FDS];
 } Process;
 
 void pqueue_init(void);

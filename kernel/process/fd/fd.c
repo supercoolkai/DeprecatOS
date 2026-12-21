@@ -1,0 +1,46 @@
+#include "process/fd/fd.h"
+#include "process/channel/channel.h"
+#include "errors.h"
+#include <stddef.h>
+
+uint32_t find_free_fd(proc_fd *fds)
+{
+  for (uint32_t i = 0; i < MAX_FDS; i++) {
+    if (fds[i].type == FILE_EMPTY){
+      return i;
+    }
+  }
+
+  return GENERAL_ERROR;
+}
+
+uint32_t close_fd_n(proc_fd *fds, uint32_t n) {
+  if (n >= MAX_FDS || fds[n].type == FILE_EMPTY)
+    return GENERAL_ERROR;
+
+  dec_channel_user_cnt(fds[n].ptr, fds[n].type);
+  fds[n] = (proc_fd){NULL,0};
+  return GENERAL_SUCCESS;
+}
+
+uint32_t dup_fd_n(proc_fd *fds, uint32_t a, uint32_t n)
+{
+  if (a >= MAX_FDS || n >= MAX_FDS) {
+    return GENERAL_ERROR;
+  }
+
+  if (fds[a].type == FILE_EMPTY)
+    return GENERAL_ERROR;
+
+  if (a == n)
+    return GENERAL_SUCCESS;
+
+  if (fds[n].type != FILE_EMPTY){
+    close_fd_n(fds, n);
+  }
+
+  fds[n] = fds[a];
+  inc_channel_user_cnt(fds[n].ptr, fds[n].type);
+
+  return GENERAL_SUCCESS;
+}

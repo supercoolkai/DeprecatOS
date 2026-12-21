@@ -18,6 +18,8 @@
 #include "fs/ext2/blockGroupDescriptor.h"
 #include "fs/ext2/inode.h"
 #include "memory/heap/kernelHeap.h"
+#include "process/channel/channel.h"
+#include "process/fd/fd.h"
 
 extern void syscall_stub(void);
 
@@ -1260,6 +1262,72 @@ static uint32_t sys_done_drawing(uint32_t *frame)
   return (uint32_t) frame;
 }
 
+static uint32_t sys_create_channel(uint32_t *frame)
+{
+  uint32_t *fds_out = (uint32_t *) frame[4];
+  struct region_row *rows = get_current_rows();
+
+  if (!check_in_bounds(rows, (uint32_t) fds_out, sizeof(uint32_t) * 2)) {
+    frame[7] = SYSCALL_ERROR;
+    return (uint32_t) frame;
+  }
+
+  Channel *channel = make_channel();
+  if (!channel) {
+    frame[7] = SYSCALL_ERROR;
+    return (uint32_t) frame;
+  }
+  
+  proc_fd *fds = get_current_fds();
+
+  uint32_t r_fd_n = find_free_fd(fds);
+  if (r_fd_n == GENERAL_ERROR) {
+    kfree(channel);
+    frame[7] = SYSCALL_ERROR;
+    return (uint32_t) frame;
+  }
+
+  fds[r_fd_n].type = FILE_CHANNEL_READ;
+  fds[r_fd_n].ptr = channel;
+
+  uint32_t w_fd_n = find_free_fd(fds);
+  if (w_fd_n == GENERAL_ERROR) {
+    fds[r_fd_n] = (proc_fd){NULL, FILE_EMPTY};
+    kfree(channel);
+    frame[7] = SYSCALL_ERROR;
+    return (uint32_t) frame;
+  }
+
+  fds[w_fd_n].type = FILE_CHANNEL_WRITE;
+  fds[w_fd_n].ptr = channel;
+
+  inc_channel_user_cnt(channel, FILE_CHANNEL_READ);
+  inc_channel_user_cnt(channel, FILE_CHANNEL_WRITE);
+
+  fds_out[0] = r_fd_n;
+  fds_out[1] = w_fd_n;
+
+  frame[7] = 0;
+  return (uint32_t) frame;
+}
+
+static uint32_t sys_close_fd(uint32_t *frame)
+{
+  uint32_t n = frame[4];
+
+  frame[7] = close_fd_n(get_current_fds(), n) == GENERAL_SUCCESS ? 0 : SYSCALL_ERROR;
+  return (uint32_t) frame;
+}
+
+static uint32_t sys_dup_fd(uint32_t *frame)
+{
+  uint32_t a = frame[4];
+  uint32_t n = frame[6];
+
+  frame[7] = dup_fd_n(get_current_fds(), a, n) == GENERAL_SUCCESS ? 0 : SYSCALL_ERROR;
+  return (uint32_t) frame;
+}
+
 static uint32_t (*syscall_table[])(uint32_t *) = {
   sys_write_char,
   sys_write_string,
@@ -1309,6 +1377,9 @@ static uint32_t (*syscall_table[])(uint32_t *) = {
   sys_release_screen,
   sys_start_draw,
   sys_done_drawing,
+  sys_create_channel,
+  sys_close_fd,
+  sys_dup_fd,
 };
 
 void syscall_init(void)

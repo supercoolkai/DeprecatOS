@@ -57,6 +57,7 @@ uint32_t sleep(uint32_t addr, uint32_t *frame);
 bool get_current_unmap_debt(void);
 void set_current_unmap_debt(bool new_status);
 bool set_process_unmap_debt(uint32_t pid, bool new_status);
+proc_fd *get_current_fds(void);
 
 #endif
 
