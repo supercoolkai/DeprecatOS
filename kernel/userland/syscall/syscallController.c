@@ -1262,6 +1262,13 @@ static uint32_t sys_done_drawing(uint32_t *frame)
   return (uint32_t) frame;
 }
 
+static uint32_t retry_syscall(Channel *c, uint32_t *frame, uint32_t syscall_n)
+{
+  frame[7] = syscall_n;
+  frame[10] -= 2;
+  return sleep((uint32_t) c, frame);
+}
+
 static uint32_t sys_create_channel(uint32_t *frame)
 {
   uint32_t *fds_out = (uint32_t *) frame[4];
@@ -1327,6 +1334,139 @@ static uint32_t sys_dup_fd(uint32_t *frame)
   frame[7] = dup_fd_n(get_current_fds(), a, n) == GENERAL_SUCCESS ? 0 : SYSCALL_ERROR;
   return (uint32_t) frame;
 }
+static uint32_t sys_read_fd_chunk(uint32_t *frame)
+{
+  uint32_t fd_n = frame[4];
+  if (fd_n >= MAX_FDS){
+    frame[7] = SYSCALL_ERROR;
+    return (uint32_t) frame;
+  }
+  uint8_t *buf = (uint8_t *) frame[6];
+  uint32_t len = frame[5];
+  struct region_row *rows = get_current_rows();
+
+  if (!check_in_bounds(rows, (uint32_t) buf, len)) {
+    frame[7] = SYSCALL_ERROR;
+    return (uint32_t) frame;
+  }
+
+  proc_fd *fds = get_current_fds();
+  if (!(fds[fd_n].flags & FILE_CHANNEL_READ)){
+    frame[7] = SYSCALL_ERROR;
+    return (uint32_t) frame;
+  }
+  Channel *c = fds[fd_n].ptr;
+
+  if (len == 0){
+    frame[7] = 0;
+    return (uint32_t) frame;
+  }
+
+  uint32_t read_cnt = read_channel(c, buf, len);
+  if (read_cnt) {
+    wake((uint32_t) c);
+    frame[7] = read_cnt;
+    return (uint32_t) frame;
+  }
+
+  if (c->writer_cnt == 0) {
+    frame[7] = 0;
+    return (uint32_t) frame;
+  }
+
+  if (fds[fd_n].flags & FILE_NO_SLEEP) {
+    frame[7] = NOTHING_READ;
+    return (uint32_t) frame;
+  }
+  
+  return retry_syscall(c, frame, frame[7]);
+}
+static uint32_t sys_write_fd(uint32_t *frame)
+{
+  uint32_t fd_n = frame[4];
+  if (fd_n >= MAX_FDS){
+    frame[7] = SYSCALL_ERROR;
+    return (uint32_t) frame;
+  }
+  const uint8_t *buf = (const uint8_t *) frame[6];
+  uint32_t len = frame[5];
+  struct region_row *rows = get_current_rows();
+
+  if (!check_in_bounds(rows, (uint32_t) buf, len)) {
+    frame[7] = SYSCALL_ERROR;
+    return (uint32_t) frame;
+  }
+
+  proc_fd *fds = get_current_fds();
+  if (!(fds[fd_n].flags & FILE_CHANNEL_WRITE)){
+    frame[7] = SYSCALL_ERROR;
+    return (uint32_t) frame;
+  }
+  Channel *c = fds[fd_n].ptr;
+
+  if (c->reader_cnt == 0) {
+    return kill_current();
+  }
+
+  if (len == 0){
+    frame[7] = 0;
+    return (uint32_t) frame;
+  }
+
+  if (fds[fd_n].flags & FILE_NO_SLEEP) {
+    frame[7] = write_channel(c, buf, len);
+    wake((uint32_t)c);
+    return (uint32_t) frame;
+  }
+
+  if (len <= 4096) {
+    if (CHANNEL_BUF_SIZE - c->buf_len < len)
+      return retry_syscall(c, frame, frame[7]);
+
+    frame[7] = write_channel(c, buf, len);
+    wake((uint32_t)c);
+    return (uint32_t) frame;
+  }
+  
+  uint32_t off = get_current_bytes_transferred();
+  set_current_bytes_transferred(off + write_channel(c, (const uint8_t *)((uint32_t)buf + off), len - off));
+  wake((uint32_t)c);
+
+  if (get_current_bytes_transferred() == len) {
+    set_current_bytes_transferred(0);
+    frame[7] = len;
+    return (uint32_t) frame;
+  }
+
+  return retry_syscall(c, frame, frame[7]);
+}
+
+static uint32_t sys_allow_fd_sleep(uint32_t *frame)
+{
+  uint32_t fd_n = frame[4];
+  bool sleep = (bool) frame[6];
+
+  if (fd_n >= MAX_FDS){
+    frame[7] = SYSCALL_ERROR;
+    return (uint32_t) frame;
+  }
+ 
+  proc_fd *fds = get_current_fds();
+  if (fds[fd_n].flags & FILE_EMPTY) {
+    frame[7] = SYSCALL_ERROR;
+    return (uint32_t) frame;
+  }
+
+  if (!sleep) {
+    fds[fd_n].flags |= FILE_NO_SLEEP;
+  }
+  else{
+    fds[fd_n].flags &= ~FILE_NO_SLEEP;
+  }
+
+  frame[7] = 0;
+  return (uint32_t) frame;
+}
 
 static uint32_t (*syscall_table[])(uint32_t *) = {
   sys_write_char,
@@ -1380,6 +1520,9 @@ static uint32_t (*syscall_table[])(uint32_t *) = {
   sys_create_channel,
   sys_close_fd,
   sys_dup_fd,
+  sys_read_fd_chunk,
+  sys_write_fd,
+  sys_allow_fd_sleep,
 };
 
 void syscall_init(void)

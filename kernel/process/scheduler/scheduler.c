@@ -35,6 +35,7 @@ void scheduler_init(void)
   p->asleep_for = 0;
   p->adopted = false;
   p->owes_unmap = false;
+  p->bytes_transferred = 0;
   proc_head = p;
 
   for (uint32_t i = 0; i < MAX_FDS; i++) {
@@ -91,6 +92,7 @@ static Process *create_proc_no_forgery(void)
   p->asleep_for = 0;
   p->adopted = false;
   p->owes_unmap = false;
+  p->bytes_transferred = 0;
   
   for (uint32_t i = 0; i <MAX_FDS; i++) {
     p->fds[i] = (proc_fd) {NULL, FILE_EMPTY};
@@ -531,4 +533,14 @@ bool set_process_unmap_debt(uint32_t pid, bool new_status)
 proc_fd *get_current_fds(void)
 {
   return current->fds;
+}
+
+uint32_t get_current_bytes_transferred(void)
+{
+  return current->bytes_transferred;
+}
+
+void set_current_bytes_transferred(uint32_t new_val)
+{
+  current->bytes_transferred = new_val;
 }

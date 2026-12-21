@@ -29,6 +29,8 @@ typedef struct Process{
   bool owes_unmap;
 
   proc_fd fds[MAX_FDS];
+
+  uint32_t bytes_transferred;
 } Process;
 
 void pqueue_init(void);

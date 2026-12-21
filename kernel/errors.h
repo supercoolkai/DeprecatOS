@@ -21,6 +21,9 @@
 // exec thingy
 #define EXEC_EPIC_FAIL 0x8484FA32
 
+// for example nothing
+#define NOTHING_READ 0x01114444
+
 // ELF stuff
 #define ELF_NO_FILE_ERROR 2
 #define ELF_ENTRY_SIZE_TOO_LOW 32 //ahaha because entry size is 32 get it

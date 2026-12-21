@@ -58,6 +58,8 @@ bool get_current_unmap_debt(void);
 void set_current_unmap_debt(bool new_status);
 bool set_process_unmap_debt(uint32_t pid, bool new_status);
 proc_fd *get_current_fds(void);
+uint32_t get_current_bytes_transferred(void);
+void set_current_bytes_transferred(uint32_t new_val);
 
 #endif
 

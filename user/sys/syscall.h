@@ -55,6 +55,9 @@ uint32_t done_drawing(void);
 uint32_t create_channel(uint32_t *fds_out);
 uint32_t close_fd(uint32_t n);
 uint32_t dup_fd(uint32_t a, uint32_t n);
+uint32_t read_fd_chunk(uint32_t fd, uint8_t *buf, uint32_t len);
+uint32_t write_fd(uint32_t fd, const uint8_t *buf, uint32_t len);
+uint32_t allow_fd_sleep(uint32_t fd, bool sleep);
 
 
 #endif

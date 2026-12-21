@@ -52,6 +52,9 @@
 #define SYS_CREATE_CHANNEL 49
 #define SYS_CLOSE_FD 50
 #define SYS_DUP_FD 51
+#define SYS_READ_FD_CHUNK 52
+#define SYS_WRITE_FD 53
+#define SYS_ALLOW_FD_SLEEP 54
 
 uint32_t write_char(char c)
 {
@@ -636,6 +639,39 @@ uint32_t dup_fd(uint32_t a, uint32_t n)
     "int $0x80"
     : "=a" (result)
     : "a" (SYS_DUP_FD), "b" (a), "c" (n)
+  );
+  return result;
+}
+
+uint32_t read_fd_chunk(uint32_t fd, uint8_t *buf, uint32_t len)
+{
+  uint32_t result;
+  __asm__ volatile (
+    "int $0x80"
+    : "=a" (result)
+    : "a" (SYS_READ_FD_CHUNK), "b" (fd), "c" ((uint32_t) buf), "d" (len): "memory"
+  );
+  return result;
+}
+
+uint32_t write_fd(uint32_t fd, const uint8_t *buf, uint32_t len)
+{
+  uint32_t result;
+  __asm__ volatile (
+    "int $0x80"
+    : "=a" (result)
+    : "a" (SYS_WRITE_FD), "b" (fd), "c" ((uint32_t) buf), "d" (len): "memory"
+  );
+  return result;
+}
+
+uint32_t allow_fd_sleep(uint32_t fd, bool sleep)
+{
+  uint32_t result;
+  __asm__ volatile (
+    "int $0x80"
+    : "=a" (result)
+    : "a" (SYS_ALLOW_FD_SLEEP), "b" (fd), "c" ((uint32_t) sleep)
   );
   return result;
 }

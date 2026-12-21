@@ -20,5 +20,7 @@ typedef struct {
 Channel *make_channel(void);
 void inc_channel_user_cnt(Channel *c, uint32_t type);
 bool dec_channel_user_cnt(Channel *c, uint32_t type);
+uint32_t read_channel(Channel *c, uint8_t *dest, uint32_t len);
+uint32_t write_channel(Channel *c, const uint8_t *src, uint32_t len);
 
 #endif
