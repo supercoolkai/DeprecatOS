@@ -1,4 +1,5 @@
 #include "drivers/keyboard/keyboard.h"
+#include "drivers/fb/fbController.h"
 #include "portio/portio.h"
 #include "drivers/serial/serialController.h"
 #include "drivers/fb/fbController.h"
@@ -390,6 +391,11 @@ void keyboard_handler()
 
     fb_get_screen_dims(&r, &c);
     fb_scrollback(key == KEY_PGUP ? (int) r - 1 : -((int) r - 1));
+  }
+
+  if (!released && (key == KEY_RIGHT) && (keys_down[KEY_LSHIFT] || keys_down[KEY_RSHIFT]) && (keys_down[KEY_LCTRL] || keys_down[KEY_RCTRL])) {
+    fb_request_switch();
+    return;
   }
   char c = keycode_to_char(key);
   if (!released && c != '\0') {

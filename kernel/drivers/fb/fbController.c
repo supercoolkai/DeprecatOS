@@ -717,6 +717,9 @@ bool fb_line_empty(void)
 
 bool fb_request_switch(void)
 {
+  if (!holder || (!holder->pid && !req_head))
+    return false;
+
   if (holder->busy && holder->switch_asked && holder->finish_deadline < timer_get_tick()) {
     if (holder->pid)
       set_process_unmap_debt(holder->pid, true);
