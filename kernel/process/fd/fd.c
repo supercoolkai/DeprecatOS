@@ -6,7 +6,7 @@
 uint32_t find_free_fd(proc_fd *fds)
 {
   for (uint32_t i = 0; i < MAX_FDS; i++) {
-    if (fds[i].type == FILE_EMPTY){
+    if (fds[i].flags & FILE_EMPTY){
       return i;
     }
   }
@@ -15,11 +15,11 @@ uint32_t find_free_fd(proc_fd *fds)
 }
 
 uint32_t close_fd_n(proc_fd *fds, uint32_t n) {
-  if (n >= MAX_FDS || fds[n].type == FILE_EMPTY)
+  if (n >= MAX_FDS || (fds[n].flags & FILE_EMPTY))
     return GENERAL_ERROR;
 
-  dec_channel_user_cnt(fds[n].ptr, fds[n].type);
-  fds[n] = (proc_fd){NULL,0};
+  dec_channel_user_cnt(fds[n].ptr, fds[n].flags);
+  fds[n] = (proc_fd){NULL, FILE_EMPTY};
   return GENERAL_SUCCESS;
 }
 
@@ -29,18 +29,18 @@ uint32_t dup_fd_n(proc_fd *fds, uint32_t a, uint32_t n)
     return GENERAL_ERROR;
   }
 
-  if (fds[a].type == FILE_EMPTY)
+  if (fds[a].flags & FILE_EMPTY)
     return GENERAL_ERROR;
 
   if (a == n)
     return GENERAL_SUCCESS;
 
-  if (fds[n].type != FILE_EMPTY){
+  if (!(fds[n].flags & FILE_EMPTY)){
     close_fd_n(fds, n);
   }
 
   fds[n] = fds[a];
-  inc_channel_user_cnt(fds[n].ptr, fds[n].type);
+  inc_channel_user_cnt(fds[n].ptr, fds[n].flags);
 
   return GENERAL_SUCCESS;
 }

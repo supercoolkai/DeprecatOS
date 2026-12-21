@@ -1287,7 +1287,7 @@ static uint32_t sys_create_channel(uint32_t *frame)
     return (uint32_t) frame;
   }
 
-  fds[r_fd_n].type = FILE_CHANNEL_READ;
+  fds[r_fd_n].flags = FILE_CHANNEL_READ;
   fds[r_fd_n].ptr = channel;
 
   uint32_t w_fd_n = find_free_fd(fds);
@@ -1298,7 +1298,7 @@ static uint32_t sys_create_channel(uint32_t *frame)
     return (uint32_t) frame;
   }
 
-  fds[w_fd_n].type = FILE_CHANNEL_WRITE;
+  fds[w_fd_n].flags = FILE_CHANNEL_WRITE;
   fds[w_fd_n].ptr = channel;
 
   inc_channel_user_cnt(channel, FILE_CHANNEL_READ);

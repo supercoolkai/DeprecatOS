@@ -26,20 +26,20 @@ Channel *make_channel(void)
 
 void inc_channel_user_cnt(Channel *c, uint32_t type)
 {
-  if (type == FILE_CHANNEL_READ) {
+  if (type & FILE_CHANNEL_READ) {
     c->reader_cnt++;
   }
-  else if (type == FILE_CHANNEL_WRITE) {
+  else if (type & FILE_CHANNEL_WRITE) {
     c->writer_cnt++;
   }
 }
 
 bool dec_channel_user_cnt(Channel *c, uint32_t type)
 {
-  if (type == FILE_CHANNEL_READ && c->reader_cnt > 0) {
+  if ((type & FILE_CHANNEL_READ) && c->reader_cnt > 0) {
     c->reader_cnt--;
   }
-  else if (type == FILE_CHANNEL_WRITE && c->writer_cnt > 0) {
+  else if ((type & FILE_CHANNEL_WRITE) && c->writer_cnt > 0) {
     c->writer_cnt--;
   }
 

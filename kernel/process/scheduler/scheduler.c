@@ -396,7 +396,7 @@ uint32_t fork(uint32_t *frame)
   
   for (uint32_t i = 0; i <MAX_FDS; i++) {
     p->fds[i] = current->fds[i];
-    inc_channel_user_cnt(p->fds[i].ptr, p->fds[i].type);
+    inc_channel_user_cnt(p->fds[i].ptr, p->fds[i].flags);
   }
 
   p->tree_addr = tree_addr;

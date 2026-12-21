@@ -3,15 +3,15 @@
 
 #include <stdint.h>
 
-#define FILE_EMPTY 0
-#define FILE_CHANNEL_READ 1
-#define FILE_CHANNEL_WRITE 2
+#define FILE_EMPTY 1
+#define FILE_CHANNEL_READ (1 << 1)
+#define FILE_CHANNEL_WRITE (1 << 2)
 
 #define MAX_FDS 20
 
 typedef struct{
   void *ptr;
-  uint32_t type;
+  uint32_t flags;
 } proc_fd;
 
 uint32_t find_free_fd(proc_fd *fds);
