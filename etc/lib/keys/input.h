@@ -1,0 +1,33 @@
+#ifndef INPUT_H
+#define INPUT_H
+
+#include <stdint.h>
+#include <stdbool.h>
+#include "drivers/keyboard/keyboard.h"
+
+#define MOD_LSHIFT (1)
+#define MOD_RSHIFT (1 << 1)
+#define MOD_LCTRL (1 << 2)
+#define MOD_RCTRL (1 << 3)
+#define MOD_LALT (1 << 4)
+#define MOD_RALT (1 << 5)
+#define MOD_LGUI (1 << 6)
+#define MOD_RGUI (1 << 7)
+#define MOD_CAPSLOCK (1 << 8)
+#define MOD_NUMLOCK (1 << 9)
+#define MOD_SCROLLLOCK (1 << 10)
+
+#define FLAG_GOT_SCREEN (1u << 31)
+#define FLAG_LOST_EVENTS (1u << 30)
+
+typedef struct {
+  KeyCode code;
+  bool released;
+  
+  unsigned char c;
+  uint32_t mod_flags; // modifier keys which are on (and also flags)
+} __attribute__((packed)) KeyEvent;
+
+// NOTE: mouse event goes here as seperate struct
+
+#endif

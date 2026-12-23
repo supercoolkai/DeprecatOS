@@ -7,6 +7,7 @@
 #define FILE_CHANNEL_READ (1 << 1)
 #define FILE_CHANNEL_WRITE (1 << 2)
 #define FILE_NO_SLEEP (1 << 3)
+#define FILE_KEY_EVENT (1 << 4)
 
 #define MAX_FDS 20
 

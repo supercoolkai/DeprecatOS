@@ -18,7 +18,8 @@ uint32_t close_fd_n(proc_fd *fds, uint32_t n) {
   if (n >= MAX_FDS || (fds[n].flags & FILE_EMPTY))
     return GENERAL_ERROR;
 
-  dec_channel_user_cnt(fds[n].ptr, fds[n].flags);
+  if ((fds[n].flags & FILE_CHANNEL_READ) || (fds[n].flags & FILE_CHANNEL_WRITE))
+    dec_channel_user_cnt(fds[n].ptr, fds[n].flags);
   fds[n] = (proc_fd){NULL, FILE_EMPTY};
   return GENERAL_SUCCESS;
 }

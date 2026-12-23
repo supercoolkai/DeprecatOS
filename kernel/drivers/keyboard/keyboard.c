@@ -6,6 +6,8 @@
 #include "rb/ringBuffer.h"
 #include "idt/idtController.h"
 #include "keys/ctrlkeys.h"
+#include "keys/input.h"
+#include "drivers/keyboard/eventQueue/eventQueue.h"
 #include <stdbool.h>
 
 bool keys_down[KEY_COUNT] = {false};
@@ -381,6 +383,36 @@ void keyboard_handler()
   }
 
   keys_down[key] = !released;
+
+  if (!released && (key == KEY_RIGHT) && (keys_down[KEY_LSHIFT] || keys_down[KEY_RSHIFT]) && (keys_down[KEY_LCTRL] || keys_down[KEY_RCTRL])) {
+    fb_request_switch();
+    return;
+  }
+
+  KeyEvent event;
+  event.code = key;
+  event.released = released;
+  event.c = keycode_to_char(key);
+  event.mod_flags = 0;
+
+  if (keys_down[KEY_LSHIFT]) event.mod_flags |= MOD_LSHIFT;
+  if (keys_down[KEY_RSHIFT]) event.mod_flags |= MOD_RSHIFT;
+  if (keys_down[KEY_LCTRL]) event.mod_flags |= MOD_LCTRL;
+  if (keys_down[KEY_RCTRL]) event.mod_flags |= MOD_RCTRL;
+  if (keys_down[KEY_LALT]) event.mod_flags |= MOD_LALT;
+  if (keys_down[KEY_RALT]) event.mod_flags |= MOD_RALT;
+  if (keys_down[KEY_LGUI]) event.mod_flags |= MOD_LGUI;
+  if (keys_down[KEY_RGUI]) event.mod_flags |= MOD_RGUI;
+  if (capslock) event.mod_flags |= MOD_CAPSLOCK;
+  if (numlock) event.mod_flags |= MOD_NUMLOCK;
+  if (scrollock) event.mod_flags |= MOD_SCROLLLOCK;
+
+  screen_holder *holder = fb_get_holder();
+  if (holder && holder->pid) {
+    kq_push(event);
+    return;
+  }
+
   if (!released && (key == KEY_UP || key == KEY_DOWN) && (keys_down[KEY_LSHIFT] || keys_down[KEY_RSHIFT])){
     fb_scrollback(key == KEY_UP ? 1 : -1);
     return;
@@ -393,10 +425,6 @@ void keyboard_handler()
     fb_scrollback(key == KEY_PGUP ? (int) r - 1 : -((int) r - 1));
   }
 
-  if (!released && (key == KEY_RIGHT) && (keys_down[KEY_LSHIFT] || keys_down[KEY_RSHIFT]) && (keys_down[KEY_LCTRL] || keys_down[KEY_RCTRL])) {
-    fb_request_switch();
-    return;
-  }
   char c = keycode_to_char(key);
   if (!released && c != '\0') {
     rb_push(&g_rb, c);
