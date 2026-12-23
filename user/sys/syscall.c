@@ -55,6 +55,7 @@
 #define SYS_READ_FD_CHUNK 52
 #define SYS_WRITE_FD 53
 #define SYS_ALLOW_FD_SLEEP 54
+#define SYS_CREATE_KEY_EVENT 55
 
 uint32_t write_char(char c)
 {
@@ -672,6 +673,17 @@ uint32_t allow_fd_sleep(uint32_t fd, bool sleep)
     "int $0x80"
     : "=a" (result)
     : "a" (SYS_ALLOW_FD_SLEEP), "b" (fd), "c" ((uint32_t) sleep)
+  );
+  return result;
+}
+
+uint32_t create_key_event(uint32_t *fd_out)
+{
+  uint32_t result;
+  __asm__ volatile (
+    "int $0x80"
+    : "=a" (result)
+    : "a" (SYS_CREATE_KEY_EVENT), "b" ((uint32_t) fd_out): "memory"
   );
   return result;
 }

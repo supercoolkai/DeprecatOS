@@ -58,6 +58,7 @@ uint32_t dup_fd(uint32_t a, uint32_t n);
 uint32_t read_fd_chunk(uint32_t fd, uint8_t *buf, uint32_t len);
 uint32_t write_fd(uint32_t fd, const uint8_t *buf, uint32_t len);
 uint32_t allow_fd_sleep(uint32_t fd, bool sleep);
+uint32_t create_key_event(uint32_t *fd_out);
 
 
 #endif

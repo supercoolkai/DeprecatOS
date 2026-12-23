@@ -36,3 +36,8 @@ uint32_t kq_take(KeyEvent *buf, uint32_t len)
 
   return cnt;
 }
+
+uint32_t kq_get_addr(void)
+{
+  return (uint32_t)(&key_queue);
+}

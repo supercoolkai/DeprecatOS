@@ -9,6 +9,7 @@
 #include "mem/mem.h"
 #include "memory/boundaries/boundaries.h"
 #include "colors/palette.h"
+#include "drivers/keyboard/eventQueue/eventQueue.h"
 
 #define HISTORY_LINES 256
 
@@ -614,6 +615,7 @@ bool fb_remove_request(uint32_t pid)
 
 bool fb_switch_holder(bool skip_kernel)
 {
+  kq_clear();
   if (!req_head){
     holder->pid = 0;
     holder->mapped = false;
@@ -658,6 +660,14 @@ bool fb_switch_holder(bool skip_kernel)
   holder->switch_asked = false;
 
   kfree(victim);
+
+  KeyEvent event;
+  event.mod_flags = FLAG_GOT_SCREEN;
+  event.code = 0;
+  event.released = false;
+  event.c = 0;
+  kq_push(event);
+  wake(kq_get_addr());
 
   return true;
 }

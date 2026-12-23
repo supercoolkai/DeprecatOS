@@ -17,5 +17,6 @@ void kq_clear(void);
 bool kq_is_empty(void);
 void kq_push(KeyEvent event);
 uint32_t kq_take(KeyEvent *buf, uint32_t len);
+uint32_t kq_get_addr(void);
 
 #endif

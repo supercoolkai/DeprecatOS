@@ -8,6 +8,7 @@
 #include "keys/ctrlkeys.h"
 #include "keys/input.h"
 #include "drivers/keyboard/eventQueue/eventQueue.h"
+#include "process/scheduler/scheduler.h"
 #include <stdbool.h>
 
 bool keys_down[KEY_COUNT] = {false};
@@ -410,6 +411,7 @@ void keyboard_handler()
   screen_holder *holder = fb_get_holder();
   if (holder && holder->pid) {
     kq_push(event);
+    wake(kq_get_addr());
     return;
   }
 

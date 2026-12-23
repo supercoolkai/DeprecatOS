@@ -20,6 +20,7 @@
 #include "memory/heap/kernelHeap.h"
 #include "process/channel/channel.h"
 #include "process/fd/fd.h"
+#include "drivers/keyboard/eventQueue/eventQueue.h"
 
 extern void syscall_stub(void);
 
@@ -1352,6 +1353,29 @@ static uint32_t sys_read_fd_chunk(uint32_t *frame)
 
   proc_fd *fds = get_current_fds();
   if (!(fds[fd_n].flags & FILE_CHANNEL_READ)){
+    if (fds[fd_n].flags & FILE_KEY_EVENT) {
+      uint32_t events = len / sizeof(KeyEvent);
+      if (!events){
+        frame[7] = SYSCALL_ERROR;
+        return (uint32_t) frame;
+      }
+
+      uint32_t curr_pid = get_current_pid();
+      screen_holder *holder = fb_get_holder();
+      uint32_t holder_pid = holder->pid;
+
+      if (holder_pid != curr_pid || !(events = kq_take((KeyEvent *) buf, events))) {
+        if (fds[fd_n].flags & FILE_NO_SLEEP) {
+          frame[7] = NOTHING_READ;
+          return (uint32_t) frame;
+        }
+
+        return retry_syscall((Channel *) kq_get_addr(), frame, frame[7]);
+      }
+
+      frame[7] = events;
+      return (uint32_t) frame;
+    }
     frame[7] = SYSCALL_ERROR;
     return (uint32_t) frame;
   }
@@ -1468,6 +1492,33 @@ static uint32_t sys_allow_fd_sleep(uint32_t *frame)
   return (uint32_t) frame;
 }
 
+static uint32_t sys_create_key_event(uint32_t *frame)
+{
+  uint32_t *fd_out = (uint32_t *) frame[4];
+  struct region_row *rows = get_current_rows();
+
+  if (!check_in_bounds(rows, (uint32_t) fd_out, sizeof(uint32_t))) {
+    frame[7] = SYSCALL_ERROR;
+    return (uint32_t) frame;
+  }
+  
+  proc_fd *fds = get_current_fds();
+
+  uint32_t fd_n = find_free_fd(fds);
+  if (fd_n == GENERAL_ERROR){
+    frame[7] = SYSCALL_ERROR;
+    return (uint32_t) frame;
+  }
+  
+  fds[fd_n].flags = FILE_KEY_EVENT;
+  fds[fd_n].ptr = NULL;
+
+  *fd_out = fd_n;
+
+  frame[7] = 0;
+  return (uint32_t) frame;
+}
+
 static uint32_t (*syscall_table[])(uint32_t *) = {
   sys_write_char,
   sys_write_string,
@@ -1523,6 +1574,7 @@ static uint32_t (*syscall_table[])(uint32_t *) = {
   sys_read_fd_chunk,
   sys_write_fd,
   sys_allow_fd_sleep,
+  sys_create_key_event,
 };
 
 void syscall_init(void)
