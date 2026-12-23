@@ -9,16 +9,16 @@
 
 static void print_entry(uint64_t base, uint64_t len, uint32_t type)
 {
-  kprintf(KPRINTF_GREEN "base: " KPRINTF_RESET);
+  kprintf(ANSI_GREEN "base: " ANSI_RESET);
   print_hex(base, GREEN);
 
-  kprintf(KPRINTF_GREEN "\nlen: " KPRINTF_RESET);
+  kprintf(ANSI_GREEN "\nlen: " ANSI_RESET);
   print_hex(len, GREEN);
 
-  kprintf(KPRINTF_GREEN "\ntype: " KPRINTF_RESET);
+  kprintf(ANSI_GREEN "\ntype: " ANSI_RESET);
   print_hex(type, GREEN);
 
-  kprintf(KPRINTF_GREEN "\n\n" KPRINTF_RESET);
+  kprintf(ANSI_GREEN "\n\n" ANSI_RESET);
 }
 
 
@@ -32,7 +32,7 @@ void mmap_print(const MBIInfo *info)
 void mmap_walk(const MBIInfo *info, void (*fn)(uint64_t base, uint64_t len, uint32_t type))
 {
   if ((info->flags & (1 << 6)) == 0){
-    kprintf(KPRINTF_YELLOW "Bad flags" KPRINTF_RESET);
+    kprintf(ANSI_YELLOW "Bad flags" ANSI_RESET);
     return;
   }
   

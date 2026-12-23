@@ -139,19 +139,19 @@ uint32_t exception_handler(uint32_t esp)
     serial_write_string(exc_names[vector]);
     fb_draw_string(exc_names[vector], RED);
 
-    kprintf(KPRINTF_RED ", ERROR CODE: " KPRINTF_RESET);
+    kprintf(ANSI_RED ", ERROR CODE: " ANSI_RESET);
 
     print_hex(error_code, RED);
-    kprintf(KPRINTF_RED "\n" KPRINTF_RESET);
+    kprintf(ANSI_RED "\n" ANSI_RESET);
 
     if (vector == PAGE_FAULT_VECTOR) {
-      kprintf(KPRINTF_RED "CR2 (kernel-GB): " KPRINTF_RESET);
+      kprintf(ANSI_RED "CR2 (kernel-GB): " ANSI_RESET);
 
       print_hex(cr2, RED);
 
-      kprintf(KPRINTF_RED "\n" KPRINTF_RESET);
+      kprintf(ANSI_RED "\n" ANSI_RESET);
 
-      kprintf(KPRINTF_RED "EIP: " KPRINTF_RESET);
+      kprintf(ANSI_RED "EIP: " ANSI_RESET);
       print_hex(frame[FRAME_CS_INDEX_EXCEPTION - 1], RED);
     }
 
@@ -175,16 +175,16 @@ uint32_t exception_handler(uint32_t esp)
       if (row_n < MAX_ROWS){
         if (rows[row_n].flags & PAGE_GROWABLE && !(error_code & PAGE_PRESENT)){
           if (get_curr_grown_pages() > (mem_frames / PROCESS_GROWTH_DENOM)){
-            kprintf(KPRINTF_YELLOW "(ATTEMPTED TO GROW BUT TOO LARGE)\nIN ROW " KPRINTF_RESET);
+            kprintf(ANSI_YELLOW "(ATTEMPTED TO GROW BUT TOO LARGE)\nIN ROW " ANSI_RESET);
             print_hex(row_n, YELLOW);
-            kprintf(KPRINTF_YELLOW ", " KPRINTF_RESET);
+            kprintf(ANSI_YELLOW ", " ANSI_RESET);
           }
           else{
             phys_addr_t phys = alloc_frame();
             if (!phys.addr){ // if this happens probably got a bigger fish to fry
-              kprintf(KPRINTF_YELLOW "IN ROW " KPRINTF_RESET);
+              kprintf(ANSI_YELLOW "IN ROW " ANSI_RESET);
               print_hex(row_n, YELLOW);
-              kprintf(KPRINTF_YELLOW ", " KPRINTF_RESET);
+              kprintf(ANSI_YELLOW ", " ANSI_RESET);
             }
             else{ 
               inc_curr_grown_pages();
@@ -201,9 +201,9 @@ uint32_t exception_handler(uint32_t esp)
           }
         }
         else{
-          kprintf(KPRINTF_YELLOW "IN ROW " KPRINTF_RESET);
+          kprintf(ANSI_YELLOW "IN ROW " ANSI_RESET);
           print_hex(row_n, YELLOW);
-          kprintf(KPRINTF_YELLOW ", ");
+          kprintf(ANSI_YELLOW ", ");
         }
       }
     }
@@ -211,11 +211,11 @@ uint32_t exception_handler(uint32_t esp)
     serial_write_string(exc_names[vector]);
     fb_draw_string(exc_names[vector], YELLOW);
 
-    kprintf(KPRINTF_YELLOW "\nERROR CODE: " KPRINTF_RESET);
+    kprintf(ANSI_YELLOW "\nERROR CODE: " ANSI_RESET);
 
     print_hex(error_code, YELLOW);
 
-    kprintf(KPRINTF_YELLOW "\nPROCESS KILLED\n" KPRINTF_RESET);
+    kprintf(ANSI_YELLOW "\nPROCESS KILLED\n" ANSI_RESET);
 
 
   }

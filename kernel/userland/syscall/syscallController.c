@@ -93,7 +93,7 @@ static uint32_t sys_exit_curr(uint32_t *frame)
 
   uint32_t res = (uint32_t) kill_current();
   if (res == SYSCALL_ERROR){
-    kprintf(KPRINTF_RED "\n\nKERNEL PANIC: TRIED TO EXIT WITH NO OTHER PROCESSES AVAILABLE" KPRINTF_RESET);
+    kprintf(ANSI_RED "\n\nKERNEL PANIC: TRIED TO EXIT WITH NO OTHER PROCESSES AVAILABLE" ANSI_RESET);
     for (;;)
       __asm__ volatile ("hlt");
   }

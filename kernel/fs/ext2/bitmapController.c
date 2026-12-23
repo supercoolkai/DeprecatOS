@@ -27,7 +27,7 @@ uint32_t alloc_inode(struct fs_info *fs)
   }
 
   if (!found_grp) {
-    kprintf(KPRINTF_RED "Tried to allocate inode but no inodes left");
+    kprintf(ANSI_RED "Tried to allocate inode but no inodes left");
     return INODE_ERROR;
   }
 
@@ -85,7 +85,7 @@ uint32_t alloc_block(struct fs_info *fs)
   }
 
   if (!found_grp) {
-    kprintf(KPRINTF_RED "Tried to allocate block but no blocks left");
+    kprintf(ANSI_RED "Tried to allocate block but no blocks left");
     return BLOCK_ERROR;
   }
 
@@ -135,7 +135,7 @@ bool free_inode(struct fs_info *fs, uint32_t inode_n)
   uint32_t group_n = (inode_n - first_inode_n) / fs->inodes_per_grp;
   
   if (group_n >= fs->ngroups || inode_n > fs->superblk->inode_cnt) {
-    kprintf(KPRINTF_RED "Invalid inode number");
+    kprintf(ANSI_RED "Invalid inode number");
     return false;
   }
 
@@ -175,7 +175,7 @@ bool free_block(struct fs_info *fs, uint32_t block_n)
   uint32_t group_n = (block_n - fs->superblk->super_block_num) / fs->blks_per_grp;
   
   if (group_n >= fs->ngroups || block_n >= fs->superblk->block_cnt) {
-    kprintf(KPRINTF_RED "Invalid block number");
+    kprintf(ANSI_RED "Invalid block number");
     return false;
   }
 
@@ -212,7 +212,7 @@ bool inode_exists(struct fs_info *fs, uint32_t inode_n)
   uint32_t group_n = (inode_n - first_inode_n) / fs->inodes_per_grp;
   
   if (group_n >= fs->ngroups || inode_n > fs->superblk->inode_cnt) {
-    kprintf(KPRINTF_RED "Invalid inode number");
+    kprintf(ANSI_RED "Invalid inode number");
     return false;
   }
 

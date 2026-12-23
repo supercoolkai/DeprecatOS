@@ -28,94 +28,94 @@ void mainInitScript(MBIInfo *info)
 {
   // controller init 
 
-  kprintf(KPRINTF_GREEN "* " KPRINTF_RESET KPRINTF_WHITE "Initializing the serial driver...           ");
+  kprintf(ANSI_GREEN "* " ANSI_RESET ANSI_WHITE "Initializing the serial driver...           ");
   serial_init();
-  kprintf(KPRINTF_WHITE "[ " KPRINTF_RESET KPRINTF_GREEN "OK" KPRINTF_RESET KPRINTF_WHITE " ]\n");
+  kprintf(ANSI_WHITE "[ " ANSI_RESET ANSI_GREEN "OK" ANSI_RESET ANSI_WHITE " ]\n");
   
-  kprintf(KPRINTF_GREEN "* " KPRINTF_RESET KPRINTF_WHITE "Initializing the IDT...                     ");
+  kprintf(ANSI_GREEN "* " ANSI_RESET ANSI_WHITE "Initializing the IDT...                     ");
   idt_init();
-  kprintf(KPRINTF_WHITE "[ " KPRINTF_RESET KPRINTF_GREEN "OK" KPRINTF_RESET KPRINTF_WHITE " ]\n");
+  kprintf(ANSI_WHITE "[ " ANSI_RESET ANSI_GREEN "OK" ANSI_RESET ANSI_WHITE " ]\n");
 
-  kprintf(KPRINTF_GREEN "* " KPRINTF_RESET KPRINTF_WHITE "Initializing the timer driver...            ");
+  kprintf(ANSI_GREEN "* " ANSI_RESET ANSI_WHITE "Initializing the timer driver...            ");
   timer_init();
-  kprintf(KPRINTF_WHITE "[ " KPRINTF_RESET KPRINTF_GREEN "OK" KPRINTF_RESET KPRINTF_WHITE " ]\n");
+  kprintf(ANSI_WHITE "[ " ANSI_RESET ANSI_GREEN "OK" ANSI_RESET ANSI_WHITE " ]\n");
 
-  kprintf(KPRINTF_GREEN "* " KPRINTF_RESET KPRINTF_WHITE "Initializing the exceptions handler...      ");
+  kprintf(ANSI_GREEN "* " ANSI_RESET ANSI_WHITE "Initializing the exceptions handler...      ");
   exceptions_init();
-  kprintf(KPRINTF_WHITE "[ " KPRINTF_RESET KPRINTF_GREEN "OK" KPRINTF_RESET KPRINTF_WHITE " ]\n");
+  kprintf(ANSI_WHITE "[ " ANSI_RESET ANSI_GREEN "OK" ANSI_RESET ANSI_WHITE " ]\n");
 
-  kprintf(KPRINTF_GREEN "* " KPRINTF_RESET KPRINTF_WHITE "Checking for PAE support...                 ");
+  kprintf(ANSI_GREEN "* " ANSI_RESET ANSI_WHITE "Checking for PAE support...                 ");
   cpu_init();
-  kprintf(KPRINTF_WHITE "[ " KPRINTF_RESET KPRINTF_GREEN "OK" KPRINTF_RESET KPRINTF_WHITE " ]\n");
+  kprintf(ANSI_WHITE "[ " ANSI_RESET ANSI_GREEN "OK" ANSI_RESET ANSI_WHITE " ]\n");
 
-  kprintf(KPRINTF_GREEN "* " KPRINTF_RESET KPRINTF_WHITE "Initializing the frame allocator...         ");
+  kprintf(ANSI_GREEN "* " ANSI_RESET ANSI_WHITE "Initializing the frame allocator...         ");
   frame_alloc_init(info);
-  kprintf(KPRINTF_WHITE "[ " KPRINTF_RESET KPRINTF_GREEN "OK" KPRINTF_RESET KPRINTF_WHITE " ]\n");
+  kprintf(ANSI_WHITE "[ " ANSI_RESET ANSI_GREEN "OK" ANSI_RESET ANSI_WHITE " ]\n");
 
-  kprintf(KPRINTF_GREEN "* " KPRINTF_RESET KPRINTF_WHITE "Reserving space for the boot modules...     ");
+  kprintf(ANSI_GREEN "* " ANSI_RESET ANSI_WHITE "Reserving space for the boot modules...     ");
   protect_boot_modules(info);
-  kprintf(KPRINTF_WHITE "[ " KPRINTF_RESET KPRINTF_GREEN "OK" KPRINTF_RESET KPRINTF_WHITE " ]\n");
+  kprintf(ANSI_WHITE "[ " ANSI_RESET ANSI_GREEN "OK" ANSI_RESET ANSI_WHITE " ]\n");
 
-  kprintf(KPRINTF_GREEN "* " KPRINTF_RESET KPRINTF_WHITE "Initializing the paging controller...       ");
+  kprintf(ANSI_GREEN "* " ANSI_RESET ANSI_WHITE "Initializing the paging controller...       ");
   paging_init(info);
-  kprintf(KPRINTF_WHITE "[ " KPRINTF_RESET KPRINTF_GREEN "OK" KPRINTF_RESET KPRINTF_WHITE " ]\n");
+  kprintf(ANSI_WHITE "[ " ANSI_RESET ANSI_GREEN "OK" ANSI_RESET ANSI_WHITE " ]\n");
   
-  kprintf(KPRINTF_GREEN "* " KPRINTF_RESET KPRINTF_WHITE "Initializing the module page reserver...    ");
+  kprintf(ANSI_GREEN "* " ANSI_RESET ANSI_WHITE "Initializing the module page reserver...    ");
   modules_init();
-  kprintf(KPRINTF_WHITE "[ " KPRINTF_RESET KPRINTF_GREEN "OK" KPRINTF_RESET KPRINTF_WHITE " ]\n");
+  kprintf(ANSI_WHITE "[ " ANSI_RESET ANSI_GREEN "OK" ANSI_RESET ANSI_WHITE " ]\n");
 
-  kprintf(KPRINTF_GREEN "* " KPRINTF_RESET KPRINTF_WHITE "Initializing the heap...                    ");
+  kprintf(ANSI_GREEN "* " ANSI_RESET ANSI_WHITE "Initializing the heap...                    ");
   heap_init();
-  kprintf(KPRINTF_WHITE "[ " KPRINTF_RESET KPRINTF_GREEN "OK" KPRINTF_RESET KPRINTF_WHITE " ]\n");
+  kprintf(ANSI_WHITE "[ " ANSI_RESET ANSI_GREEN "OK" ANSI_RESET ANSI_WHITE " ]\n");
 
-  kprintf(KPRINTF_GREEN "* " KPRINTF_RESET KPRINTF_WHITE "Initializing the keyboard...                ");
+  kprintf(ANSI_GREEN "* " ANSI_RESET ANSI_WHITE "Initializing the keyboard...                ");
   keyboard_init();
-  kprintf(KPRINTF_WHITE "[ " KPRINTF_RESET KPRINTF_GREEN "OK" KPRINTF_RESET KPRINTF_WHITE " ]\n");
+  kprintf(ANSI_WHITE "[ " ANSI_RESET ANSI_GREEN "OK" ANSI_RESET ANSI_WHITE " ]\n");
 
   fb_init(info);
   kprintf_init();
 
-  kprintf(KPRINTF_GREEN "* " KPRINTF_RESET KPRINTF_WHITE "Initializing the scheduler...               ");
+  kprintf(ANSI_GREEN "* " ANSI_RESET ANSI_WHITE "Initializing the scheduler...               ");
   scheduler_init();
-  kprintf(KPRINTF_WHITE "[ " KPRINTF_RESET KPRINTF_GREEN "OK" KPRINTF_RESET KPRINTF_WHITE " ]\n");
+  kprintf(ANSI_WHITE "[ " ANSI_RESET ANSI_GREEN "OK" ANSI_RESET ANSI_WHITE " ]\n");
 
-  kprintf(KPRINTF_GREEN "* " KPRINTF_RESET KPRINTF_WHITE "Initializing the ATA driver...              ");
+  kprintf(ANSI_GREEN "* " ANSI_RESET ANSI_WHITE "Initializing the ATA driver...              ");
   ata_init();
-  kprintf(KPRINTF_WHITE "[ " KPRINTF_RESET KPRINTF_GREEN "OK" KPRINTF_RESET KPRINTF_WHITE " ]\n");
+  kprintf(ANSI_WHITE "[ " ANSI_RESET ANSI_GREEN "OK" ANSI_RESET ANSI_WHITE " ]\n");
 
-  kprintf(KPRINTF_GREEN "* " KPRINTF_RESET KPRINTF_WHITE "Initializing the block driver...            ");
+  kprintf(ANSI_GREEN "* " ANSI_RESET ANSI_WHITE "Initializing the block driver...            ");
   block_init();
-  kprintf(KPRINTF_WHITE "[ " KPRINTF_RESET KPRINTF_GREEN "OK" KPRINTF_RESET KPRINTF_WHITE " ]\n");
+  kprintf(ANSI_WHITE "[ " ANSI_RESET ANSI_GREEN "OK" ANSI_RESET ANSI_WHITE " ]\n");
 
-  kprintf(KPRINTF_GREEN "* " KPRINTF_RESET KPRINTF_WHITE "Initializing the mount handler...           ");
+  kprintf(ANSI_GREEN "* " ANSI_RESET ANSI_WHITE "Initializing the mount handler...           ");
   mount_init();
-  kprintf(KPRINTF_WHITE "[ " KPRINTF_RESET KPRINTF_GREEN "OK" KPRINTF_RESET KPRINTF_WHITE " ]\n");
+  kprintf(ANSI_WHITE "[ " ANSI_RESET ANSI_GREEN "OK" ANSI_RESET ANSI_WHITE " ]\n");
 
-  kprintf(KPRINTF_GREEN "* " KPRINTF_RESET KPRINTF_WHITE "Initializing the skeleton creator...        ");
+  kprintf(ANSI_GREEN "* " ANSI_RESET ANSI_WHITE "Initializing the skeleton creator...        ");
   skeleton_init();
-  kprintf(KPRINTF_WHITE "[ " KPRINTF_RESET KPRINTF_GREEN "OK" KPRINTF_RESET KPRINTF_WHITE " ]\n");
+  kprintf(ANSI_WHITE "[ " ANSI_RESET ANSI_GREEN "OK" ANSI_RESET ANSI_WHITE " ]\n");
 
-  kprintf(KPRINTF_GREEN "* " KPRINTF_RESET KPRINTF_WHITE "Installing necessary modules...             ");
+  kprintf(ANSI_GREEN "* " ANSI_RESET ANSI_WHITE "Installing necessary modules...             ");
   install_modules(info);
-  kprintf(KPRINTF_WHITE "[ " KPRINTF_RESET KPRINTF_GREEN "OK" KPRINTF_RESET KPRINTF_WHITE " ]\n");
+  kprintf(ANSI_WHITE "[ " ANSI_RESET ANSI_GREEN "OK" ANSI_RESET ANSI_WHITE " ]\n");
 
-  kprintf(KPRINTF_GREEN "* " KPRINTF_RESET KPRINTF_WHITE "Releasing all reserved boot module spaces...");
+  kprintf(ANSI_GREEN "* " ANSI_RESET ANSI_WHITE "Releasing all reserved boot module spaces...");
   release_boot_modules(info);
-  kprintf(KPRINTF_WHITE "[ " KPRINTF_RESET KPRINTF_GREEN "OK" KPRINTF_RESET KPRINTF_WHITE " ]\n");
+  kprintf(ANSI_WHITE "[ " ANSI_RESET ANSI_GREEN "OK" ANSI_RESET ANSI_WHITE " ]\n");
 
-  kprintf(KPRINTF_GREEN "* " KPRINTF_RESET KPRINTF_WHITE "Initializing the GDT and TSS controller...  ");
+  kprintf(ANSI_GREEN "* " ANSI_RESET ANSI_WHITE "Initializing the GDT and TSS controller...  ");
   tss_init();
-  kprintf(KPRINTF_WHITE "[ " KPRINTF_RESET KPRINTF_GREEN "OK" KPRINTF_RESET KPRINTF_WHITE " ]\n");
+  kprintf(ANSI_WHITE "[ " ANSI_RESET ANSI_GREEN "OK" ANSI_RESET ANSI_WHITE " ]\n");
 
-  kprintf(KPRINTF_GREEN "* " KPRINTF_RESET KPRINTF_WHITE "Initializing the syscall controller...      ");
+  kprintf(ANSI_GREEN "* " ANSI_RESET ANSI_WHITE "Initializing the syscall controller...      ");
   syscall_init();
-  kprintf(KPRINTF_WHITE "[ " KPRINTF_RESET KPRINTF_GREEN "OK" KPRINTF_RESET KPRINTF_WHITE " ]\n");
+  kprintf(ANSI_WHITE "[ " ANSI_RESET ANSI_GREEN "OK" ANSI_RESET ANSI_WHITE " ]\n");
 
-  kprintf(KPRINTF_GREEN "* " KPRINTF_RESET KPRINTF_WHITE "Initializing the userland...                ");
-  kprintf(KPRINTF_WHITE "[ " KPRINTF_RESET KPRINTF_GREEN "OK" KPRINTF_RESET KPRINTF_WHITE " ]\n");
+  kprintf(ANSI_GREEN "* " ANSI_RESET ANSI_WHITE "Initializing the userland...                ");
+  kprintf(ANSI_WHITE "[ " ANSI_RESET ANSI_GREEN "OK" ANSI_RESET ANSI_WHITE " ]\n");
 
-  kprintf(KPRINTF_GREEN "* " KPRINTF_RESET KPRINTF_WHITE "Welcome to " KPRINTF_RESET
-          KPRINTF_CYAN "DeprecatOS (Indev 0.01)!\n" KPRINTF_RESET);
+  kprintf(ANSI_GREEN "* " ANSI_RESET ANSI_WHITE "Welcome to " ANSI_RESET
+          ANSI_CYAN "DeprecatOS (Indev 0.01)!\n" ANSI_RESET);
   
   exec(INIT_PROCESS_NAME, INIT_PROCESS_NAME, 1, sizeof(INIT_PROCESS_NAME));
 

@@ -127,7 +127,7 @@ static bool fill_partition_entry(uint8_t drive_magic, uint32_t part)
   if (!(mbr->partition_magic_1 == 0x55 && mbr->partition_magic_2 == 0xAA)){
     if (drive_magic == ATA_MASTER)
       panic("KERNEL PANIC: master drive has a bad MBR signature");
-    kprintf(KPRINTF_YELLOW "WARNING: slave drive has a bad MBR signature\n" KPRINTF_RESET);
+    kprintf(ANSI_YELLOW "WARNING: slave drive has a bad MBR signature\n" ANSI_RESET);
     kfree(mbr);
     return false;
   }
@@ -137,9 +137,9 @@ static bool fill_partition_entry(uint8_t drive_magic, uint32_t part)
   
   if (part_good == 0x05 || part_good == 0x0F){
     if (drive_magic == ATA_MASTER)
-      kprintf(KPRINTF_YELLOW "WARNING: master drive has an extended partition, skipped\n" KPRINTF_RESET);
+      kprintf(ANSI_YELLOW "WARNING: master drive has an extended partition, skipped\n" ANSI_RESET);
     else
-      kprintf(KPRINTF_YELLOW "WARNING: slave drive has an extended partition, skipped\n" KPRINTF_RESET);
+      kprintf(ANSI_YELLOW "WARNING: slave drive has an extended partition, skipped\n" ANSI_RESET);
     kfree(mbr);
     return true;
   }
@@ -164,9 +164,9 @@ static bool fill_partition_entry(uint8_t drive_magic, uint32_t part)
   
   if (fs_entries[part].sector_count == 0 || fs_entries[part].start_lba + fs_entries[part].sector_count > drive_ptr->lba_sector_count){
     if (drive_magic == ATA_MASTER)
-      kprintf(KPRINTF_YELLOW "WARNING: master drive partition is out of bounds, skipped\n" KPRINTF_RESET);
+      kprintf(ANSI_YELLOW "WARNING: master drive partition is out of bounds, skipped\n" ANSI_RESET);
     else
-      kprintf(KPRINTF_YELLOW "WARNING: slave drive partition is out of bounds, skipped\n" KPRINTF_RESET);
+      kprintf(ANSI_YELLOW "WARNING: slave drive partition is out of bounds, skipped\n" ANSI_RESET);
     fs_entries[part].sector_count = 0;
     kfree(mbr);
     return true;
@@ -183,9 +183,9 @@ static bool fill_partition_entry(uint8_t drive_magic, uint32_t part)
 
   if (!(fs_entries[part].superblk->ext2_signature == 0xEF53 && (1024 << fs_entries[part].superblk->block_size_adjusted) == 4096)){
     if (drive_magic == ATA_MASTER)
-      kprintf(KPRINTF_YELLOW "WARNING: master drive partition is not ext2 with 4K blocks, skipped\n" KPRINTF_RESET);
+      kprintf(ANSI_YELLOW "WARNING: master drive partition is not ext2 with 4K blocks, skipped\n" ANSI_RESET);
     else
-      kprintf(KPRINTF_YELLOW "WARNING: slave drive partition is not ext2 with 4K blocks, skipped\n" KPRINTF_RESET);
+      kprintf(ANSI_YELLOW "WARNING: slave drive partition is not ext2 with 4K blocks, skipped\n" ANSI_RESET);
     fs_entries[part].sector_count = 0;
     fs_entries[part].superblk = NULL;
     kfree(mbr);
@@ -193,7 +193,7 @@ static bool fill_partition_entry(uint8_t drive_magic, uint32_t part)
   }
 
   if (fs_entries[part].superblk->req_features_present & ~INCOMPAT_FEATURES_SUPPORT_BYTE) {
-    kprintf(KPRINTF_YELLOW "WARNING: partition uses incompatible features, skipped\n" KPRINTF_RESET);
+    kprintf(ANSI_YELLOW "WARNING: partition uses incompatible features, skipped\n" ANSI_RESET);
     fs_entries[part].sector_count = 0;
     fs_entries[part].superblk = NULL;
     kfree(mbr);
@@ -201,7 +201,7 @@ static bool fill_partition_entry(uint8_t drive_magic, uint32_t part)
   }
 
   if (fs_entries[part].superblk->features_unsupport_ro & ~RO_FEATURES_SUPPORT_BYTE) {
-    kprintf(KPRINTF_YELLOW "WARNING: partition uses features this kernel cannot write, skipped\n" KPRINTF_RESET);
+    kprintf(ANSI_YELLOW "WARNING: partition uses features this kernel cannot write, skipped\n" ANSI_RESET);
     fs_entries[part].sector_count = 0;
     fs_entries[part].superblk = NULL;
     kfree(mbr);

@@ -385,7 +385,7 @@ bool dir_insert(struct fs_info *fs, uint32_t parent_inode_n, const char *name, u
   return_mnt_root(fs, parent_inode_n, &fs, &parent_inode_n);
 
   if (fs != child_fs) {
-    kprintf(KPRINTF_RED "dir_insert: cannot link across filesystems\n" KPRINTF_RESET);
+    kprintf(ANSI_RED "dir_insert: cannot link across filesystems\n" ANSI_RESET);
     return false;
   }
 
@@ -687,13 +687,13 @@ uint32_t make_dir(struct fs_info *fs, uint32_t parent_inode_n, const char *name,
 
 
   if ((parent_inode.type_and_perms_lo & NO_PERMISSION_MASK) != INODE_DIR_TYPE) {
-    kprintf(KPRINTF_RED "make_dir: given parent directory is not a directory\n" KPRINTF_RESET);
+    kprintf(ANSI_RED "make_dir: given parent directory is not a directory\n" ANSI_RESET);
     return INODE_ERROR;
   }
 
   uint32_t temp;
   if (name_in(fs, parent_inode, name, &temp)){
-    kprintf(KPRINTF_RED "make_dir: directory already exists in given path\n" KPRINTF_RESET);
+    kprintf(ANSI_RED "make_dir: directory already exists in given path\n" ANSI_RESET);
     return INODE_ERROR;
   }
 
@@ -714,17 +714,17 @@ uint32_t make_dir(struct fs_info *fs, uint32_t parent_inode_n, const char *name,
   }
 
   if(!dir_insert(fs, child_n, ".", child_n)){
-    kprintf(KPRINTF_RED "make_dir: dir_insert() failed mid call, disk corruption occurred!\n" KPRINTF_RESET);
+    kprintf(ANSI_RED "make_dir: dir_insert() failed mid call, disk corruption occurred!\n" ANSI_RESET);
     kfree(buf);
     return INODE_ERROR;
   }
   if (!dir_insert(fs, child_n, "..", parent_inode_n)){
-    kprintf(KPRINTF_RED "make_dir: dir_insert() failed mid call, disk corruption occurred!\n" KPRINTF_RESET);
+    kprintf(ANSI_RED "make_dir: dir_insert() failed mid call, disk corruption occurred!\n" ANSI_RESET);
     kfree(buf);
     return INODE_ERROR;
   }
   if (!dir_insert(fs, parent_inode_n, name, child_n)){
-    kprintf(KPRINTF_RED "make_dir: dir_insert() failed mid call, disk corruption occurred!\n" KPRINTF_RESET);
+    kprintf(ANSI_RED "make_dir: dir_insert() failed mid call, disk corruption occurred!\n" ANSI_RESET);
     kfree(buf);
     return INODE_ERROR;
   }
@@ -746,14 +746,14 @@ bool unlink_inode(struct fs_info *fs, uint32_t parent_inode_n, const char *name)
   }
 
   if ((parent_inode.type_and_perms_lo & NO_PERMISSION_MASK) != INODE_DIR_TYPE) {
-    kprintf(KPRINTF_RED "unlink_inode: given parent directory is not a directory\n" KPRINTF_RESET);
+    kprintf(ANSI_RED "unlink_inode: given parent directory is not a directory\n" ANSI_RESET);
     return false;
   }
 
   uint32_t remove_inode_n;
 
   if (!name_in(fs, parent_inode, name, &remove_inode_n)) {
-    kprintf(KPRINTF_RED "unlink_inode: given path does not exist\n" KPRINTF_RESET);
+    kprintf(ANSI_RED "unlink_inode: given path does not exist\n" ANSI_RESET);
     return false;
   }
 
@@ -762,13 +762,13 @@ bool unlink_inode(struct fs_info *fs, uint32_t parent_inode_n, const char *name)
     return false;
 
   if ((to_remove.type_and_perms_lo & NO_PERMISSION_MASK) == INODE_DIR_TYPE) {
-    kprintf(KPRINTF_RED "unlink_inode: given path is a directory\n" KPRINTF_RESET);
+    kprintf(ANSI_RED "unlink_inode: given path is a directory\n" ANSI_RESET);
     return false;
   }
 
   uint32_t removed;
   if (!dir_remove(fs, parent_inode_n, name, &removed)){
-    kprintf(KPRINTF_RED "unlink_inode: dir_remove() failed mid call, disk corruption occurred!\n" KPRINTF_RESET);
+    kprintf(ANSI_RED "unlink_inode: dir_remove() failed mid call, disk corruption occurred!\n" ANSI_RESET);
     return false;
   }
 
@@ -778,7 +778,7 @@ bool unlink_inode(struct fs_info *fs, uint32_t parent_inode_n, const char *name)
 
   if (removed_inode.hard_link_cnt == 0) {
     if (!delete_inode(fs, removed)){
-      kprintf(KPRINTF_RED "unlink_inode: delete_inode() failed mid call, disk corruption occurred!\n" KPRINTF_RESET);
+      kprintf(ANSI_RED "unlink_inode: delete_inode() failed mid call, disk corruption occurred!\n" ANSI_RESET);
       return false;
     }
   }
@@ -789,7 +789,7 @@ bool unlink_inode(struct fs_info *fs, uint32_t parent_inode_n, const char *name)
 bool unlink_dir(struct fs_info *fs, uint32_t parent_inode_n, const char *name)
 {
   if (streq(name, ".") || streq(name, "..")) {
-    kprintf(KPRINTF_RED "unlink_dir: cannot remove . or ..\n" KPRINTF_RESET);
+    kprintf(ANSI_RED "unlink_dir: cannot remove . or ..\n" ANSI_RESET);
     return false;
   }
 
@@ -801,21 +801,21 @@ bool unlink_dir(struct fs_info *fs, uint32_t parent_inode_n, const char *name)
   }
 
   if ((parent_inode.type_and_perms_lo & NO_PERMISSION_MASK) != INODE_DIR_TYPE) {
-    kprintf(KPRINTF_RED "unlink_dir: given parent directory is not a directory\n" KPRINTF_RESET);
+    kprintf(ANSI_RED "unlink_dir: given parent directory is not a directory\n" ANSI_RESET);
     return false;
   }
 
   uint32_t remove_inode_n;
 
   if (!name_in(fs, parent_inode, name, &remove_inode_n)) {
-    kprintf(KPRINTF_RED "unlink_dir: given path does not exist\n" KPRINTF_RESET);
+    kprintf(ANSI_RED "unlink_dir: given path does not exist\n" ANSI_RESET);
     return false;
   }
 
   struct fs_info *busy_fs;
   uint32_t busy_n;
   if (return_mnt_root(fs, remove_inode_n, &busy_fs, &busy_n)) {
-    kprintf(KPRINTF_RED "unlink_dir: given path is a mountpoint\n" KPRINTF_RESET);
+    kprintf(ANSI_RED "unlink_dir: given path is a mountpoint\n" ANSI_RESET);
     return false;
   }
 
@@ -824,18 +824,18 @@ bool unlink_dir(struct fs_info *fs, uint32_t parent_inode_n, const char *name)
     return false;
 
   if ((to_remove.type_and_perms_lo & NO_PERMISSION_MASK) != INODE_DIR_TYPE) {
-    kprintf(KPRINTF_RED "unlink_dir: given path is not a directory\n" KPRINTF_RESET);
+    kprintf(ANSI_RED "unlink_dir: given path is not a directory\n" ANSI_RESET);
     return false;
   }
 
   if (!dir_is_empty(fs, to_remove)){
-    kprintf(KPRINTF_RED "unlink_dir: given path is not empty\n" KPRINTF_RESET);
+    kprintf(ANSI_RED "unlink_dir: given path is not empty\n" ANSI_RESET);
     return false;
   }
 
   uint32_t removed;
   if (!dir_remove(fs, parent_inode_n, name, &removed)){
-    kprintf(KPRINTF_RED "unlink_dir: dir_remove() failed mid call, disk corruption occurred!\n" KPRINTF_RESET);
+    kprintf(ANSI_RED "unlink_dir: dir_remove() failed mid call, disk corruption occurred!\n" ANSI_RESET);
     return false;
   }
 
@@ -846,7 +846,7 @@ bool unlink_dir(struct fs_info *fs, uint32_t parent_inode_n, const char *name)
   parent_inode.hard_link_cnt--;
 
   if (!set_inode(fs, parent_inode_n, &parent_inode)) {
-    kprintf(KPRINTF_RED "unlink_dir: set_inode() failed mid call, disk corruption occurred!\n" KPRINTF_RESET);
+    kprintf(ANSI_RED "unlink_dir: set_inode() failed mid call, disk corruption occurred!\n" ANSI_RESET);
     return false;
   }
 
@@ -855,7 +855,7 @@ bool unlink_dir(struct fs_info *fs, uint32_t parent_inode_n, const char *name)
     return false;
 
   if (!delete_inode(fs, removed)){
-    kprintf(KPRINTF_RED "unlink_dir: delete_inode() failed mid call, disk corruption occurred!\n" KPRINTF_RESET);
+    kprintf(ANSI_RED "unlink_dir: delete_inode() failed mid call, disk corruption occurred!\n" ANSI_RESET);
     return false;
   }
 
@@ -879,13 +879,13 @@ uint32_t make_file(struct fs_info *fs, uint32_t parent_inode_n, const char *name
 
 
   if ((parent_inode.type_and_perms_lo & NO_PERMISSION_MASK) != INODE_DIR_TYPE) {
-    kprintf(KPRINTF_RED "make_file: given parent directory is not a directory\n" KPRINTF_RESET);
+    kprintf(ANSI_RED "make_file: given parent directory is not a directory\n" ANSI_RESET);
     return INODE_ERROR;
   }
 
   uint32_t temp;
   if (name_in(fs, parent_inode, name, &temp)){
-    kprintf(KPRINTF_RED "make_file: file already exists in given path\n" KPRINTF_RESET);
+    kprintf(ANSI_RED "make_file: file already exists in given path\n" ANSI_RESET);
     return INODE_ERROR;
   }
 
@@ -895,7 +895,7 @@ uint32_t make_file(struct fs_info *fs, uint32_t parent_inode_n, const char *name
     return INODE_ERROR;
 
   if (!dir_insert(fs, parent_inode_n, name, child_inode_n)){
-    kprintf(KPRINTF_RED "make_file: dir_insert() failed mid call!\n" KPRINTF_RESET);
+    kprintf(ANSI_RED "make_file: dir_insert() failed mid call!\n" ANSI_RESET);
     free_inode(fs, child_inode_n);
     return INODE_ERROR;
   }
@@ -992,7 +992,7 @@ static bool is_ancestor(struct fs_info *fs, uint32_t maybe_ancestor, uint32_t ma
 bool rename_inode(struct fs_info *fs, uint32_t old_parent_n, const char *old_name, uint32_t new_parent_n, const char *new_name)
 {
   if (streq(old_name, ".") || streq(old_name, "..") || streq(new_name, ".") || streq(new_name, "..")){
-    kprintf(KPRINTF_RED "rename_inode: Cannot rename to and from \".\" or \"..\"\n" KPRINTF_RESET);
+    kprintf(ANSI_RED "rename_inode: Cannot rename to and from \".\" or \"..\"\n" ANSI_RESET);
     return false;
   }
 
@@ -1010,29 +1010,29 @@ bool rename_inode(struct fs_info *fs, uint32_t old_parent_n, const char *old_nam
   
   struct ext2_inode old_parent;
   if (!get_inode(fs, old_parent_n, &old_parent)){
-    kprintf(KPRINTF_RED "rename_inode: given old parent dir does not exist\n" KPRINTF_RESET);
+    kprintf(ANSI_RED "rename_inode: given old parent dir does not exist\n" ANSI_RESET);
     return false;
   }
   
   if ((old_parent.type_and_perms_lo & NO_PERMISSION_MASK) != INODE_DIR_TYPE) {
-    kprintf(KPRINTF_RED "rename_inode: given old parent directory is not a directory\n" KPRINTF_RESET);
+    kprintf(ANSI_RED "rename_inode: given old parent directory is not a directory\n" ANSI_RESET);
     return false;
   }
 
   struct ext2_inode new_parent;
   if (!get_inode(fs, new_parent_n, &new_parent)){
-    kprintf(KPRINTF_RED "rename_inode: given new parent dir does not exist\n" KPRINTF_RESET);
+    kprintf(ANSI_RED "rename_inode: given new parent dir does not exist\n" ANSI_RESET);
     return false;
   }
   
   if ((new_parent.type_and_perms_lo & NO_PERMISSION_MASK) != INODE_DIR_TYPE) {
-    kprintf(KPRINTF_RED "rename_inode: given new parent directory is not a directory\n" KPRINTF_RESET);
+    kprintf(ANSI_RED "rename_inode: given new parent directory is not a directory\n" ANSI_RESET);
     return false;
   }
 
   uint32_t child_n;
   if (!name_in(fs, old_parent, old_name, &child_n)){
-    kprintf(KPRINTF_RED "rename_inode: given child inode is not in the given old parent\n" KPRINTF_RESET);
+    kprintf(ANSI_RED "rename_inode: given child inode is not in the given old parent\n" ANSI_RESET);
     return false;
   }
 
@@ -1043,67 +1043,67 @@ bool rename_inode(struct fs_info *fs, uint32_t old_parent_n, const char *old_nam
   }
   
   if (name_in(fs, new_parent, new_name, &throwaway)) {
-    kprintf(KPRINTF_RED "rename_inode: given new name is already taken in the given new parent\n" KPRINTF_RESET);
+    kprintf(ANSI_RED "rename_inode: given new name is already taken in the given new parent\n" ANSI_RESET);
     return false;
   }
 
   if (child_n == ROOT_INODE_N){
-    kprintf(KPRINTF_RED "rename_inode: cannot rename the root directory\n" KPRINTF_RESET);
+    kprintf(ANSI_RED "rename_inode: cannot rename the root directory\n" ANSI_RESET);
     return false;
   }
 
   struct ext2_inode child;
   if (!get_inode(fs, child_n, &child)) {
-    kprintf(KPRINTF_RED "rename_inode: given child inode does not exist somehow?? no idea how u got this error\n" KPRINTF_RESET);
+    kprintf(ANSI_RED "rename_inode: given child inode does not exist somehow?? no idea how u got this error\n" ANSI_RESET);
     return false;
   }
 
   if ((child.type_and_perms_lo & NO_PERMISSION_MASK) == INODE_DIR_TYPE){
     if (is_ancestor(fs, child_n, new_parent_n)) {
-      kprintf(KPRINTF_RED "rename_inode: cannot move a directory into its own child\n" KPRINTF_RESET);
+      kprintf(ANSI_RED "rename_inode: cannot move a directory into its own child\n" ANSI_RESET);
       return false;
     }
   }
 
   if (!dir_insert(fs, new_parent_n, new_name, child_n)) {
-    kprintf(KPRINTF_RED "rename_inode: dir_insert failed in an unexpected way! dont worry this didn't corrupt your disk, but there's a high chance it was corrupted to begin with\n" KPRINTF_RESET);
+    kprintf(ANSI_RED "rename_inode: dir_insert failed in an unexpected way! dont worry this didn't corrupt your disk, but there's a high chance it was corrupted to begin with\n" ANSI_RESET);
     return false;
   }
   
   if (!dir_remove(fs, old_parent_n, old_name, &throwaway)){
-    kprintf(KPRINTF_RED "rename_inode: dir_remove failed mid call in an unexpected way! your disk has been corrupted!\n" KPRINTF_RESET);
+    kprintf(ANSI_RED "rename_inode: dir_remove failed mid call in an unexpected way! your disk has been corrupted!\n" ANSI_RESET);
     return false;
   }
 
   if (old_parent_n != new_parent_n) {
     if ((child.type_and_perms_lo & NO_PERMISSION_MASK) == INODE_DIR_TYPE){
       if (!dir_set_parent_entry(fs, child_n, new_parent_n)){
-        kprintf(KPRINTF_RED "rename_inode: dir_set_parent_entry failed mid call in an unexpected way! your disk has been corrupted!\n" KPRINTF_RESET);
+        kprintf(ANSI_RED "rename_inode: dir_set_parent_entry failed mid call in an unexpected way! your disk has been corrupted!\n" ANSI_RESET);
         return false;
       } 
 
       if (!get_inode(fs, old_parent_n, &old_parent)) {
-        kprintf(KPRINTF_RED "rename_inode: get_inode failed mid call in an unexpected way! your disk has been corrupted!\n" KPRINTF_RESET);
+        kprintf(ANSI_RED "rename_inode: get_inode failed mid call in an unexpected way! your disk has been corrupted!\n" ANSI_RESET);
         return false;
       }
 
       old_parent.hard_link_cnt--;
 
       if (!set_inode(fs, old_parent_n, &old_parent)) {
-        kprintf(KPRINTF_RED "rename_inode: set_inode failed mid call in an unexpected way! your disk has been corrupted!\n" KPRINTF_RESET);
+        kprintf(ANSI_RED "rename_inode: set_inode failed mid call in an unexpected way! your disk has been corrupted!\n" ANSI_RESET);
         return false;
       }
 
 
       if (!get_inode(fs, new_parent_n, &new_parent)) {
-        kprintf(KPRINTF_RED "rename_inode: get_inode failed mid call in an unexpected way! your disk has been corrupted!\n" KPRINTF_RESET);
+        kprintf(ANSI_RED "rename_inode: get_inode failed mid call in an unexpected way! your disk has been corrupted!\n" ANSI_RESET);
         return false;
       }
 
       new_parent.hard_link_cnt++;
 
       if (!set_inode(fs, new_parent_n, &new_parent)) {
-        kprintf(KPRINTF_RED "rename_inode: set_inode failed mid call in an unexpected way! your disk has been corrupted!\n" KPRINTF_RESET);
+        kprintf(ANSI_RED "rename_inode: set_inode failed mid call in an unexpected way! your disk has been corrupted!\n" ANSI_RESET);
         return false;
       }
     }

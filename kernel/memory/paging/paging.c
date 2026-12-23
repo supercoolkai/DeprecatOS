@@ -44,10 +44,10 @@ static void map_page(uint32_t *dir, uint32_t virt, phys_addr_t phys, uint32_t fl
 
     if ((!window_usable && table_frame.addr >= HEAP_START) || table_frame.addr == 0) {
       if (table_frame.addr != 0) free_frame(table_frame);
-      kprintf(KPRINTF_RED "map_page: FAILED TO MAP PAGE, MEMORY OUT OF RANGE, TABLE ADDR  = " KPRINTF_RESET);
+      kprintf(ANSI_RED "map_page: FAILED TO MAP PAGE, MEMORY OUT OF RANGE, TABLE ADDR  = " ANSI_RESET);
       print_hex((uint32_t)(table_frame.addr >> 32), RED);
       print_hex((uint32_t)table_frame.addr, RED);
-      kprintf(KPRINTF_RED "\n" KPRINTF_RESET);
+      kprintf(ANSI_RED "\n" ANSI_RESET);
       return;
     }
     uint32_t table_addr;
@@ -70,9 +70,9 @@ static void map_page(uint32_t *dir, uint32_t virt, phys_addr_t phys, uint32_t fl
   }
 
   if ((!window_usable && (dir[di] & ~0xFFFu) >= HEAP_START) || (dir[di] & ~0xFFFu) == 0) {
-    kprintf(KPRINTF_RED "map_page: FAILED TO MAP PAGE, MEMORY OUT OF RANGE, TABLE ADDR: " KPRINTF_RESET); 
+    kprintf(ANSI_RED "map_page: FAILED TO MAP PAGE, MEMORY OUT OF RANGE, TABLE ADDR: " ANSI_RESET); 
     print_hex((dir[di] & ~0xFFFu), RED);
-    kprintf(KPRINTF_RED "\n" KPRINTF_RESET);
+    kprintf(ANSI_RED "\n" ANSI_RESET);
     return;
   }
   
@@ -97,10 +97,10 @@ static void map_pae_page(uint64_t *pdpt, uint32_t virt, phys_addr_t phys, uint32
 
     if (table_frame.addr >= HEAP_START || table_frame.addr == 0) {
       if (table_frame.addr != 0) free_frame(table_frame);
-      kprintf(KPRINTF_RED "map_pae_page: FAILED TO MAP PDPT ENTRY, MEMORY OUT OF RANGE, TABLE ADDR  = " KPRINTF_RESET);
+      kprintf(ANSI_RED "map_pae_page: FAILED TO MAP PDPT ENTRY, MEMORY OUT OF RANGE, TABLE ADDR  = " ANSI_RESET);
       print_hex((uint32_t)(table_frame.addr >> 32), RED);
       print_hex((uint32_t)table_frame.addr, RED);
-      kprintf(KPRINTF_RED "\n" KPRINTF_RESET);
+      kprintf(ANSI_RED "\n" ANSI_RESET);
       return;
     }
 
@@ -123,10 +123,10 @@ static void map_pae_page(uint64_t *pdpt, uint32_t virt, phys_addr_t phys, uint32
 
     if ((!window_usable && table_frame.addr >= HEAP_START) || table_frame.addr == 0) {
       if (table_frame.addr != 0) free_frame(table_frame);
-      kprintf(KPRINTF_RED "map_pae_page: FAILED TO MAP PAGE, MEMORY OUT OF RANGE, TABLE ADDR  = " KPRINTF_RESET);
+      kprintf(ANSI_RED "map_pae_page: FAILED TO MAP PAGE, MEMORY OUT OF RANGE, TABLE ADDR  = " ANSI_RESET);
       print_hex((uint32_t)(table_frame.addr >> 32), RED);
       print_hex((uint32_t)table_frame.addr, RED);
-      kprintf(KPRINTF_RED "\n" KPRINTF_RESET);
+      kprintf(ANSI_RED "\n" ANSI_RESET);
       return;
     }
     
@@ -149,10 +149,10 @@ static void map_pae_page(uint64_t *pdpt, uint32_t virt, phys_addr_t phys, uint32
   }
 
   if ((!window_usable && (dir[di] & PAE_ENTRY_ADDR_MASK) >= HEAP_START) || (dir[di] & PAE_ENTRY_ADDR_MASK) == 0) {
-    kprintf(KPRINTF_RED "map_pae_page: FAILED TO MAP PAGE, MEMORY OUT OF RANGE, TABLE ADDR: " KPRINTF_RESET); 
+    kprintf(ANSI_RED "map_pae_page: FAILED TO MAP PAGE, MEMORY OUT OF RANGE, TABLE ADDR: " ANSI_RESET); 
     print_hex((uint32_t)(dir[di] >> 32), RED);
     print_hex((uint32_t)dir[di] & ~0xFFFu, RED);
-    kprintf(KPRINTF_RED "\n" KPRINTF_RESET);
+    kprintf(ANSI_RED "\n" ANSI_RESET);
     return;
   }
   

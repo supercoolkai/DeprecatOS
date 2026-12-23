@@ -26,7 +26,7 @@ void mark_fs_state(struct fs_info *fs, bool set_valid)
   }
   else{
     if (!(part_superblk->fs_state & FS_STATE_VALID_BIT))
-      kprintf(KPRINTF_YELLOW "partition was not cleanly unmounted\n" KPRINTF_RESET);
+      kprintf(ANSI_YELLOW "partition was not cleanly unmounted\n" ANSI_RESET);
     
     part_superblk->fs_state &= ~FS_STATE_VALID_BIT;
   }
@@ -96,19 +96,19 @@ bool mount_fs(const char *label)
       continue;
 
     if (fs_entries[i].mountpoint != 0) {
-      kprintf(KPRINTF_YELLOW "partition is already mounted\n" KPRINTF_RESET);
+      kprintf(ANSI_YELLOW "partition is already mounted\n" ANSI_RESET);
       return false;
     }
 
     if (streq(label, ".") || streq(label, "..")) {
-      kprintf(KPRINTF_YELLOW "invalid id for partition\n" KPRINTF_RESET);
+      kprintf(ANSI_YELLOW "invalid id for partition\n" ANSI_RESET);
       return false;
     }
 
     bool found_char  = false;
     for (uint32_t j = 0 ;j < 16; j++) {
       if (part_superblk->vol_name[j] == '/'){
-        kprintf(KPRINTF_YELLOW "invalid id for partition\n" KPRINTF_RESET);
+        kprintf(ANSI_YELLOW "invalid id for partition\n" ANSI_RESET);
         fs_entries[i].label[0] = '\0';
         return false;
       }
@@ -118,7 +118,7 @@ bool mount_fs(const char *label)
       fs_entries[i].label[j] = (char) part_superblk->vol_name[j];
     }
     if (!found_char) {
-      kprintf(KPRINTF_YELLOW "partition label is blank\n" KPRINTF_RESET);
+      kprintf(ANSI_YELLOW "partition label is blank\n" ANSI_RESET);
       return false;
     }
 
@@ -128,7 +128,7 @@ bool mount_fs(const char *label)
       if (j == i || fs_entries[j].sector_count == 0)
         continue;
       if (streq((const char *) fs_entries[i].label, (const char *) fs_entries[j].label)){
-        kprintf(KPRINTF_YELLOW "partition has a duplicate label\n" KPRINTF_RESET);
+        kprintf(ANSI_YELLOW "partition has a duplicate label\n" ANSI_RESET);
         return false;
       }
     }
@@ -142,23 +142,23 @@ bool mount_fs(const char *label)
     uint32_t mount_inode_n;
     struct fs_info *mount_fs;
     if (!lookup_path(root_fs, (const char *) mount_path, &mount_inode_n, false, &mount_fs)) {
-      kprintf(KPRINTF_YELLOW "attempted to mount a partition to a nonexistent dir\n" KPRINTF_RESET);
+      kprintf(ANSI_YELLOW "attempted to mount a partition to a nonexistent dir\n" ANSI_RESET);
       return false;
     }
 
     if (mount_fs != root_fs) {
-      kprintf(KPRINTF_YELLOW "mount dir resolved outside the root fs\n" KPRINTF_RESET);
+      kprintf(ANSI_YELLOW "mount dir resolved outside the root fs\n" ANSI_RESET);
       return false;
     }
   
     struct ext2_inode mount_inode;
     if (!get_inode(root_fs, mount_inode_n, &mount_inode)) {
-      kprintf(KPRINTF_YELLOW "bad mount directory\n" KPRINTF_RESET);
+      kprintf(ANSI_YELLOW "bad mount directory\n" ANSI_RESET);
       return false;
     }
 
     if ((mount_inode.type_and_perms_lo & NO_PERMISSION_MASK) != INODE_DIR_TYPE){
-      kprintf(KPRINTF_YELLOW "mount inode is not a directory\n" KPRINTF_RESET);
+      kprintf(ANSI_YELLOW "mount inode is not a directory\n" ANSI_RESET);
       return false;
     }
 
@@ -183,7 +183,7 @@ bool umount_fs(const char *label)
       continue;
 
     if (fs_entries[i].mountpoint == 0) {
-      kprintf(KPRINTF_YELLOW "partition is not mounted\n" KPRINTF_RESET);
+      kprintf(ANSI_YELLOW "partition is not mounted\n" ANSI_RESET);
       return false;
     }
 

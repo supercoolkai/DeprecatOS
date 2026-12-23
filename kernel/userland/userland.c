@@ -23,14 +23,14 @@ static bool init_user_proc_rows(uint32_t tree_addr, struct region_row *rows)
   phys_addr_t heap_frame = alloc_frame();
 
   if (!stack_frame.addr){
-    kprintf(KPRINTF_YELLOW "alloc_frame() failed in init_user_proc_rows()'s stack frame init!\n" KPRINTF_RESET);
+    kprintf(ANSI_YELLOW "alloc_frame() failed in init_user_proc_rows()'s stack frame init!\n" ANSI_RESET);
     if (heap_frame.addr != 0)
       free_frame(heap_frame);
     return false;
   }
 
   if (!heap_frame.addr){
-    kprintf(KPRINTF_YELLOW "alloc_frame() failed in init_user_proc_rows()'s heap frame init!\n" KPRINTF_RESET);
+    kprintf(ANSI_YELLOW "alloc_frame() failed in init_user_proc_rows()'s heap frame init!\n" ANSI_RESET);
     free_frame(stack_frame);
     return false;
   }

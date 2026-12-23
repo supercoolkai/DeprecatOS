@@ -3,29 +3,13 @@
 #include "drivers/serial/serialController.h"
 #include "streq/streq.h"
 #include "colors/colors.h"
+#include "ansi/ansi.h"
 #include <stdint.h>
 #include <stdbool.h>
 
 #define PALETTE_LENGTH 8
 #define IS_PRINTING_FLAG 1
 #define BUFFER_SIZE 65536
-
-typedef struct {
-  const char *esc_clr;
-  unsigned char fb_clr;
-} PrintfColor;
-
-static PrintfColor esc_clr_palette_foregrnd[] = {
-  {"30", BLACK},
-  {"31", RED},
-  {"32", GREEN},
-  {"33", YELLOW},
-  {"34", BLUE},
-  {"35", MAGENTA},
-  {"36", CYAN},
-  {"37", WHITE},
-  {"39", WHITE},
-};
 
 static bool good_to_fb = false;
 static FBChar buf[BUFFER_SIZE / sizeof(FBChar)];
@@ -54,8 +38,8 @@ void kprintf(const char *str)
     if (c == ESC_PREFIX[0]) {
       char seq[ESC_SUFFIX_LEN];
 
-      seq[0] = str[i+1];
-    
+      seq[0] = c;
+
       for (int j = 1; j < ESC_SUFFIX_LEN; j++){
         if (str[i+j] == 0){
           if (good_to_fb) {
@@ -70,19 +54,17 @@ void kprintf(const char *str)
 
       i += ESC_SUFFIX_LEN;
 
-      if (seq[1] == '3' && seq[2] != '8') { // (excluding 38/48), 30-39 = foreground, 40-49 = backgroud
-        if (seq[2] == '9'){
+      if (seq[1] == '[' && seq[4] == 'm' && seq[2] == '3' && seq[3] != '8') { // (excluding 38/48), 30-39 = foreground, 40-49 = backgroud
+        if (seq[3] == '9'){
           status_flags &= ~IS_PRINTING_FLAG;
           clr = WHITE;
           continue;
         }
 
-        char clr_seq[ESC_SUFFIX_LEN];
-        clr_seq[ESC_SUFFIX_LEN - 1] = 0;
-
-        for (int j = 1; j < ESC_SUFFIX_LEN; j++){
-          clr_seq[j-1] = seq[j];
-        }
+        char clr_seq[3];
+        clr_seq[0] = seq[2];
+        clr_seq[1] = seq[3];
+        clr_seq[2] = 0;
 
         for (int j = 0; j < PALETTE_LENGTH; j++) {
           PrintfColor curr_clr = esc_clr_palette_foregrnd[j];

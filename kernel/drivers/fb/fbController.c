@@ -8,31 +8,11 @@
 #include "colors/colors.h"
 #include "mem/mem.h"
 #include "memory/boundaries/boundaries.h"
+#include "colors/palette.h"
 
 #define HISTORY_LINES 256
-#define PROC_FB_START 0x70000000
 
 extern uint8_t font8x16[];
-
-static const uint32_t palette[PALETTE_SIZE] = 
-{
-    0x000000,
-    0x0000AA,
-    0x00AA00,
-    0x00AAAA,
-    0xAA0000,
-    0xAA00AA,
-    0xAA5500,
-    0xAAAAAA,
-    0x555555,
-    0x5555FF,
-    0x55FF55,
-    0x55FFFF,
-    0xFF5555,
-    0xFF55FF,
-    0xFFFF55,
-    0xFFFFFF,
-};
 
 static int col;
 static int row;
@@ -80,24 +60,24 @@ void fb_init(MBIInfo *info)
 {
   // guards for hardware compatibility 
   if (!((info->flags) & (1 << 12))) {
-    kprintf(KPRINTF_RED "KERNEL PANIC: INCOMPATIBLE HARDWARE" KPRINTF_RESET);
+    kprintf(ANSI_RED "KERNEL PANIC: INCOMPATIBLE HARDWARE" ANSI_RESET);
     for (;;)
       __asm__ volatile("hlt");
   }
   if(info->framebuffer_type != 1){
-    kprintf(KPRINTF_RED "KERNEL PANIC: INCOMPATIBLE HARDWARE" KPRINTF_RESET);
+    kprintf(ANSI_RED "KERNEL PANIC: INCOMPATIBLE HARDWARE" ANSI_RESET);
     for (;;)
       __asm__ volatile("hlt");
   }
 
   if (info->framebuffer_addrHi != 0) {
-    kprintf(KPRINTF_RED "KERNEL PANIC: INCOMPATIBLE HARDWARE" KPRINTF_RESET);
+    kprintf(ANSI_RED "KERNEL PANIC: INCOMPATIBLE HARDWARE" ANSI_RESET);
     for (;;)
       __asm__ volatile("hlt");
   }
 
   if (info->framebuffer_bpp != 32){
-    kprintf(KPRINTF_RED "KERNEL PANIC: INCOMPATIBLE HARDWARE" KPRINTF_RESET);
+    kprintf(ANSI_RED "KERNEL PANIC: INCOMPATIBLE HARDWARE" ANSI_RESET);
     for (;;)
       __asm__ volatile("hlt");
   }

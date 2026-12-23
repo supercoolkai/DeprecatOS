@@ -25,6 +25,7 @@ while IFS= read -r f; do
   fi
 done < <((
   find user -name '*.c'
+  find user -name '*.S' ! -path user/shell/crt0.S
   find etc/lib -name '*.c'
 ) | sort)
 
@@ -47,5 +48,5 @@ cmake --build build
 mkdir -p iso/boot/grub
 cp build/deprecatos.elf iso/boot/
 awk '{ print } /^ *multiboot / { while ((getline n < "/dev/stdin") > 0) print "  module /bin/" n " /bin/" n }' \
-  kernel/grub.cfg < <(ls iso/bin) > iso/boot/grub/grub.cfg
+  kernel/grub.cfg < <(ls iso/bin) >iso/boot/grub/grub.cfg
 grub-mkrescue -o deprecatos.iso iso

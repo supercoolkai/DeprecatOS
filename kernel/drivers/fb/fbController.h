@@ -3,11 +3,11 @@
 
 #define GLYPH_WIDTH 8
 #define GLYPH_HEIGHT 16
-#define PALETTE_SIZE 16
 
 #include "memory/mmap/memoryMap.h"
 
 #define TIME_BUSY_KICK_THRESHOLD 30000
+#define PROC_FB_START 0x70000000
 
 typedef struct {
   unsigned char c;
