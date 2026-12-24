@@ -1,4 +1,5 @@
 #include "process/fd/fd.h"
+#include "process/logReader/logReader.h"
 #include "process/channel/channel.h"
 #include "errors.h"
 #include <stddef.h>
@@ -20,6 +21,7 @@ uint32_t close_fd_n(proc_fd *fds, uint32_t n) {
 
   if ((fds[n].flags & FILE_CHANNEL_READ) || (fds[n].flags & FILE_CHANNEL_WRITE))
     dec_channel_user_cnt(fds[n].ptr, fds[n].flags);
+  dec_log_reader_user_cnt(fds[n].ptr, fds[n].flags);
   fds[n] = (proc_fd){NULL, FILE_EMPTY};
   return GENERAL_SUCCESS;
 }
@@ -41,6 +43,7 @@ uint32_t dup_fd_n(proc_fd *fds, uint32_t a, uint32_t n)
   }
 
   fds[n] = fds[a];
+  inc_log_reader_user_cnt(fds[n].ptr, fds[n].flags);
   inc_channel_user_cnt(fds[n].ptr, fds[n].flags);
 
   return GENERAL_SUCCESS;

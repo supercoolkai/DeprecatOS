@@ -150,3 +150,11 @@ uint32_t kprintbuf_take(uint32_t *idx, uint8_t *dest, uint32_t len)
 
   return cnt;
 }
+
+uint32_t kprintbuf_get_oldest_idx(void)
+{
+  if (curr_buf_ind >= BUFFER_SIZE)
+    return curr_buf_ind - BUFFER_SIZE;
+
+  return 0;
+}
