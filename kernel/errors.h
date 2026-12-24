@@ -24,6 +24,9 @@
 // for example nothing
 #define NOTHING_READ 0x01114444
 
+// kprintf thing
+#define IDX_LAPPED 0x24252026 // it's christmas eve!!
+
 // ELF stuff
 #define ELF_NO_FILE_ERROR 2
 #define ELF_ENTRY_SIZE_TOO_LOW 32 //ahaha because entry size is 32 get it

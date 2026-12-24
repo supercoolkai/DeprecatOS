@@ -16,10 +16,19 @@
 #define ANSI_WHITE ESC_PREFIX "[37m"
 #define ANSI_RESET ESC_PREFIX "[39m"
 
+#define MAX_ESC_NUMS 4
+
 typedef struct {
   const char *esc_clr;
   unsigned char fb_clr;
 } PrintfColor;
+
+// NOTE: for parsing ansi esc codes
+typedef enum parser_mode{
+  MODE_PLAIN,
+  MODE_SAW_ESC,
+  MODE_COLLECT_CODE,
+} parser_mode;
 
 extern PrintfColor esc_clr_palette_foregrnd[];
 

@@ -10,8 +10,6 @@
 #include "errors.h"
 #include <stdbool.h>
 
-#define MAX_ESC_NUMS 4
-
 extern uint8_t font8x16[];
 
 static FBChar *shadow;
@@ -30,12 +28,6 @@ static int cols;
 static int rows;
 
 static unsigned char curr_clr;
-
-typedef enum parser_mode{
-  MODE_PLAIN,
-  MODE_SAW_ESC,
-  MODE_COLLECT_CODE,
-} parser_mode;
 
 static parser_mode mode;
 static uint32_t nums[MAX_ESC_NUMS];

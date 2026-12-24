@@ -2,8 +2,10 @@
 #define KPRINTF_H
 
 #include "ansi/ansi.h"
+#include <stdint.h>
 
 void kprintf(const char *str);
 void kprintf_init(void);
+uint32_t kprintbuf_take(uint32_t *idx, uint8_t *dest, uint32_t len);
 
 #endif
