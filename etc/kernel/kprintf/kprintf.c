@@ -28,6 +28,8 @@ static uint32_t num_i;
 static parser_mode mode = MODE_PLAIN;
 static unsigned char clr = WHITE;
 
+static bool buf_changed = false;
+
 static void parse_byte(uint8_t b, unsigned char *ch, unsigned char *clr)
 {
   if (mode == MODE_PLAIN) {
@@ -82,8 +84,10 @@ static void kprintf_s(const char *str, uint32_t size, uint8_t flags)
   unsigned char ch = 0;
 
   for (uint32_t i = 0; i < size; i++) {
-    if (store)
+    if (store){
       buf[(curr_buf_ind++) % BUFFER_SIZE] = str[i];
+      buf_changed = true;
+    }
 
     parse_byte(str[i], &ch, &clr);
 
@@ -157,4 +161,16 @@ uint32_t kprintbuf_get_oldest_idx(void)
     return curr_buf_ind - BUFFER_SIZE;
 
   return 0;
+}
+
+bool kprintbuf_check_changed(void)
+{
+  bool old = buf_changed;
+  buf_changed = false;
+  return old;
+}
+
+uint32_t kprintbuf_get_addr(void)
+{
+  return (uint32_t) buf;
 }

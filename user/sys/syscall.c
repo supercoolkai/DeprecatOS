@@ -56,6 +56,7 @@
 #define SYS_WRITE_FD 53
 #define SYS_ALLOW_FD_SLEEP 54
 #define SYS_CREATE_KEY_EVENT 55
+#define SYS_CREATE_LOG_READER 56
 
 uint32_t write_char(char c)
 {
@@ -684,6 +685,17 @@ uint32_t create_key_event(uint32_t *fd_out)
     "int $0x80"
     : "=a" (result)
     : "a" (SYS_CREATE_KEY_EVENT), "b" ((uint32_t) fd_out): "memory"
+  );
+  return result;
+}
+
+uint32_t create_log_reader(uint32_t *fd_out)
+{
+  uint32_t result;
+  __asm__ volatile (
+    "int $0x80"
+    : "=a" (result)
+    : "a" (SYS_CREATE_LOG_READER), "b" ((uint32_t) fd_out): "memory"
   );
   return result;
 }

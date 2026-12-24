@@ -59,6 +59,7 @@ gdt_descriptor:
 .section .text
 .global _start
 .extern mainInitScript
+.extern wake_log_readers
 .extern timer_irq_handler
 .extern keyboard_irq_handler
 .extern exception_handler
@@ -103,6 +104,7 @@ irq0_stub:
     push %esp
     call timer_irq_handler
     movl %eax, %esp
+    call wake_log_readers
     popa
     addl $FILLER_SIZE, %esp
     iret
@@ -113,6 +115,7 @@ irq1_stub:
     push $RANDOM_FILLER
     pusha
     call keyboard_irq_handler
+    call wake_log_readers
     popa
     addl $FILLER_SIZE, %esp
     iret
@@ -125,6 +128,7 @@ syscall_stub:
     push %esp
     call syscall_handler
     movl %eax, %esp
+    call wake_log_readers
     popa
     addl $FILLER_SIZE, %esp
     iret
@@ -144,6 +148,7 @@ exc\n:
   push %esp
   call exception_handler
   movl %eax, %esp
+  call wake_log_readers
   popa
   addl $FILLER_SIZE, %esp # Yea exceptions get the filler removal too
   iret
@@ -157,6 +162,7 @@ exc\n:
   push %esp
   call exception_handler
   movl %eax, %esp
+  call wake_log_readers
   popa
   addl $FILLER_SIZE, %esp # Yea exceptions get the filler removal too
   iret

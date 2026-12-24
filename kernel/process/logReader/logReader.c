@@ -1,4 +1,5 @@
 #include "process/logReader/logReader.h"
+#include "process/scheduler/scheduler.h"
 #include "process/fd/fd.h"
 #include "kprintf/kprintf.h"
 #include "memory/heap/kernelHeap.h"
@@ -46,4 +47,10 @@ bool dec_log_reader_user_cnt(logReader *r, uint32_t type)
 uint32_t read_log(logReader *r, uint8_t *dest, uint32_t len)
 {
   return kprintbuf_take(&(r->read_idx), dest, len);
+}
+
+void wake_log_readers(void)
+{
+  if (kprintbuf_check_changed()) 
+    wake(kprintbuf_get_addr());
 }

@@ -1,5 +1,6 @@
 #include "userland/syscall/syscallController.h"
 #include "fs/mount/mount.h"
+#include "process/logReader/logReader.h"
 #include "fs/ext2/bitmapController.h" 
 #include "errors.h"
 #include "kprintf/kprintf.h"
@@ -1376,6 +1377,23 @@ static uint32_t sys_read_fd_chunk(uint32_t *frame)
       frame[7] = events;
       return (uint32_t) frame;
     }
+    if (fds[fd_n].flags & FILE_LOG_READER) 
+    {
+      logReader *lr = fds[fd_n].ptr;
+      uint32_t ret_val = kprintbuf_take(&(lr->read_idx), buf, len);
+
+      if (ret_val == 0 && len > 0) {
+        if (fds[fd_n].flags & FILE_NO_SLEEP) {
+          frame[7] = NOTHING_READ;
+          return (uint32_t) frame;
+        }
+
+        return retry_syscall((Channel *) kprintbuf_get_addr(), frame, frame[7]);
+      }
+
+      frame[7] = ret_val;
+      return (uint32_t) frame;
+    }
     frame[7] = SYSCALL_ERROR;
     return (uint32_t) frame;
   }
@@ -1519,6 +1537,40 @@ static uint32_t sys_create_key_event(uint32_t *frame)
   return (uint32_t) frame;
 }
 
+static uint32_t sys_create_log_reader(uint32_t *frame)
+{
+  uint32_t *fd_out = (uint32_t *) frame[4];
+  struct region_row *rows = get_current_rows();
+
+  if (!check_in_bounds(rows, (uint32_t) fd_out, sizeof(uint32_t))) {
+    frame[7] = SYSCALL_ERROR;
+    return (uint32_t) frame;
+  }
+  
+  proc_fd *fds = get_current_fds();
+
+  uint32_t fd_n = find_free_fd(fds);
+  if (fd_n == GENERAL_ERROR){
+    frame[7] = SYSCALL_ERROR;
+    return (uint32_t) frame;
+  }
+  logReader *lr = make_log_reader();
+  if (!lr) {
+    frame[7] = SYSCALL_ERROR;
+    return (uint32_t) frame;
+  }
+  
+  fds[fd_n].flags = FILE_LOG_READER;
+  fds[fd_n].ptr = lr;
+
+  inc_log_reader_user_cnt(lr, FILE_LOG_READER);
+
+  *fd_out = fd_n;
+
+  frame[7] = 0;
+  return (uint32_t) frame;
+}
+
 static uint32_t (*syscall_table[])(uint32_t *) = {
   sys_write_char,
   sys_write_string,
@@ -1575,6 +1627,7 @@ static uint32_t (*syscall_table[])(uint32_t *) = {
   sys_write_fd,
   sys_allow_fd_sleep,
   sys_create_key_event,
+  sys_create_log_reader,
 };
 
 void syscall_init(void)
