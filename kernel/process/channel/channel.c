@@ -53,6 +53,7 @@ bool dec_channel_user_cnt(Channel *c, uint32_t type)
   
   if (c->reader_cnt == 0 || c->writer_cnt == 0) {
     wake((uint32_t) c);
+    selwake();
   }
 
   return true;

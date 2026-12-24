@@ -1,4 +1,5 @@
 #include "process/scheduler/scheduler.h"
+#include "drivers/timer/timerController.h"
 #include "process/logReader/logReader.h"
 #include "kprintf/kprintf.h"
 #include "memory/heap/kernelHeap.h"
@@ -22,6 +23,8 @@ Process *proc_head;
 
 static uint32_t curr_pid = 1;
 
+uint32_t selwait;
+
 void scheduler_init(void)
 {
   Process *p = kmalloc(sizeof(Process));
@@ -34,6 +37,7 @@ void scheduler_init(void)
   p->next = proc_head;
   p->parent_pid = 0;
   p->asleep_for = 0;
+  p->wake_deadline = FOREVER_SLEEP_TICK;
   p->adopted = false;
   p->owes_unmap = false;
   p->bytes_transferred = 0;
@@ -91,6 +95,7 @@ static Process *create_proc_no_forgery(void)
   
   p->parent_pid = 0;
   p->asleep_for = 0;
+  p->wake_deadline = FOREVER_SLEEP_TICK;
   p->adopted = false;
   p->owes_unmap = false;
   p->bytes_transferred = 0;
@@ -503,6 +508,7 @@ bool wake(uint32_t addr)
   while (curr_walk) {
     if (curr_walk->asleep_for == addr) {
       curr_walk->asleep_for = 0;
+      curr_walk->wake_deadline = FOREVER_SLEEP_TICK;
       pqueue_push(curr_walk);
       woken = true;
     }
@@ -510,6 +516,12 @@ bool wake(uint32_t addr)
   }
 
   return woken;
+}
+
+bool selwake(void)
+{
+  uint32_t *addr = &selwait;
+  return wake((uint32_t) addr);
 }
 
 bool get_current_unmap_debt(void)
@@ -545,4 +557,22 @@ uint32_t get_current_bytes_transferred(void)
 void set_current_bytes_transferred(uint32_t new_val)
 {
   current->bytes_transferred = new_val;
+}
+
+void enforce_proc_wake_deadline(void)
+{
+  Process *curr_walk = proc_head;
+  while (curr_walk) {
+    if (curr_walk->wake_deadline <= timer_get_tick() && curr_walk->asleep_for) {
+      curr_walk->asleep_for = 0;
+      curr_walk->wake_deadline = FOREVER_SLEEP_TICK;
+      pqueue_push(curr_walk);
+    }
+    curr_walk = curr_walk->next;
+  }
+}
+
+void set_current_wake_deadline(uint64_t new_deadline)
+{
+  current->wake_deadline = new_deadline;
 }

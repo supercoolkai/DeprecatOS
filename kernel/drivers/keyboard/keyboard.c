@@ -412,6 +412,7 @@ void keyboard_handler()
   if (holder && holder->pid) {
     kq_push(event);
     wake(kq_get_addr());
+    selwake();
     return;
   }
 

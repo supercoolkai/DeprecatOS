@@ -11,8 +11,6 @@
 #include "colors/palette.h"
 #include "drivers/keyboard/eventQueue/eventQueue.h"
 
-#define HISTORY_LINES 256
-
 extern uint8_t font8x16[];
 
 static int col;
@@ -668,6 +666,7 @@ bool fb_switch_holder(bool skip_kernel)
   event.c = 0;
   kq_push(event);
   wake(kq_get_addr());
+  selwake();
 
   return true;
 }

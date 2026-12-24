@@ -1407,6 +1407,7 @@ static uint32_t sys_read_fd_chunk(uint32_t *frame)
   uint32_t read_cnt = read_channel(c, buf, len);
   if (read_cnt) {
     wake((uint32_t) c);
+    selwake();
     frame[7] = read_cnt;
     return (uint32_t) frame;
   }
@@ -1458,6 +1459,7 @@ static uint32_t sys_write_fd(uint32_t *frame)
   if (fds[fd_n].flags & FILE_NO_SLEEP) {
     frame[7] = write_channel(c, buf, len);
     wake((uint32_t)c);
+    selwake();
     return (uint32_t) frame;
   }
 
@@ -1467,12 +1469,14 @@ static uint32_t sys_write_fd(uint32_t *frame)
 
     frame[7] = write_channel(c, buf, len);
     wake((uint32_t)c);
+    selwake();
     return (uint32_t) frame;
   }
   
   uint32_t off = get_current_bytes_transferred();
   set_current_bytes_transferred(off + write_channel(c, (const uint8_t *)((uint32_t)buf + off), len - off));
   wake((uint32_t)c);
+  selwake();
 
   if (get_current_bytes_transferred() == len) {
     set_current_bytes_transferred(0);
@@ -1571,6 +1575,87 @@ static uint32_t sys_create_log_reader(uint32_t *frame)
   return (uint32_t) frame;
 }
 
+static uint32_t sys_select(uint32_t *frame)
+{
+  uint32_t *r_bitmap = (uint32_t *) frame[4];
+  uint32_t *w_bitmap = (uint32_t *) frame[5];
+  uint64_t *deadline = (uint64_t *) frame[6];
+  struct region_row *rows = get_current_rows();
+  if (!check_in_bounds(rows, (uint32_t) deadline, sizeof(uint64_t))) {
+    frame[7] = SYSCALL_ERROR;
+    return (uint32_t) frame;
+  }
+  if (!check_in_bounds(rows, (uint32_t) r_bitmap, sizeof(uint32_t))) {
+    frame[7] = SYSCALL_ERROR;
+    return (uint32_t) frame;
+  }
+  if (!check_in_bounds(rows, (uint32_t) w_bitmap, sizeof(uint32_t))) {
+    frame[7] = SYSCALL_ERROR;
+    return (uint32_t) frame;
+  }
+
+  proc_fd *fds = get_current_fds();
+
+  uint32_t new_r_bitmap = 0;
+  uint32_t new_w_bitmap = 0;
+  
+  // read bitmap
+  for (uint32_t b = 0; b < MAX_FDS; b++) {
+    bool fd_in_bitmap = *r_bitmap & (1 << b);
+    if (fd_in_bitmap) {
+      uint32_t fd_n = b;
+      bool ready = false;
+
+      if (fds[fd_n].flags & FILE_CHANNEL_READ) {
+        Channel *c = fds[fd_n].ptr;
+        ready = c->buf_len > 0 || c->writer_cnt == 0;
+      }
+      else if (fds[fd_n].flags & FILE_KEY_EVENT) {
+        screen_holder *holder = fb_get_holder();
+        ready = holder && holder->pid == get_current_pid() && !kq_is_empty();
+      }
+      else if (fds[fd_n].flags & FILE_LOG_READER) {
+        logReader *lr = fds[fd_n].ptr;
+        ready = kprintbuf_has_unread(lr->read_idx);
+      }
+
+      if (ready) {
+        new_r_bitmap |= (1 << b);
+      }
+    }
+  }
+  for (uint32_t b = 0; b < MAX_FDS; b++) {
+    bool fd_in_bitmap = *w_bitmap & (1 << b);
+    if (fd_in_bitmap) {
+      uint32_t fd_n = b;
+      if ((fds[fd_n].flags & FILE_CHANNEL_WRITE)){
+        Channel *c = fds[fd_n].ptr;
+        if (c->buf_len < CHANNEL_BUF_SIZE || c->reader_cnt == 0) {
+          new_w_bitmap |= (1 << b);
+        }
+      }
+    }
+  }
+
+  if (new_r_bitmap || new_w_bitmap) {
+    *r_bitmap = new_r_bitmap;
+    *w_bitmap = new_w_bitmap;
+    frame[7] = 0;
+    return (uint32_t) frame;
+  }
+
+  if(timer_get_tick() >= *deadline){
+    *r_bitmap = new_r_bitmap;
+    *w_bitmap = new_w_bitmap;
+    frame[7] = 0;
+    return(uint32_t) frame;
+  }
+
+  set_current_wake_deadline(*deadline);
+
+  return retry_syscall((Channel *)(&selwait), frame, frame[7]);
+}
+
 static uint32_t (*syscall_table[])(uint32_t *) = {
   sys_write_char,
   sys_write_string,
@@ -1628,6 +1713,7 @@ static uint32_t (*syscall_table[])(uint32_t *) = {
   sys_allow_fd_sleep,
   sys_create_key_event,
   sys_create_log_reader,
+  sys_select,
 };
 
 void syscall_init(void)

@@ -1,4 +1,5 @@
 #include "term/term.h"
+#include "keys/input.h"
 #include "ansi/ansi.h"
 #include "isalpha/isalpha.h"
 #include "ulib/malloc/malloc.h"
@@ -8,12 +9,19 @@
 #include "drivers/fb/fbController.h"
 #include "colors/palette.h"
 #include "errors.h"
+#include "mem/mem.h"
 #include <stdbool.h>
+
+#define FOREVER_SLEEP_TICK (uint64_t) -1
 
 extern uint8_t font8x16[];
 
 static FBChar *shadow;
+static FBChar *history;
 static bool *changed_rows;
+static int head;
+static int count;
+static int view_offset;
 
 static uint32_t base;
 static uint32_t pitch;
@@ -34,9 +42,34 @@ static uint32_t nums[MAX_ESC_NUMS];
 static uint32_t num_i;
 
 static uint8_t parse_buf[4096];
+static uint8_t key_event_buf[512 * sizeof(KeyEvent)];
+
+typedef struct {
+  KeyCode code;
+  const char *seq;
+} key_seq;
+
+static const key_seq key_seqs[] = {
+  {KEY_UP, ANSI_KEY_UP},
+  {KEY_DOWN, ANSI_KEY_DOWN},
+  {KEY_RIGHT, ANSI_KEY_RIGHT},
+  {KEY_LEFT, ANSI_KEY_LEFT},
+  {KEY_HOME, ANSI_KEY_HOME},
+  {KEY_END, ANSI_KEY_END},
+  {KEY_INSERT, ANSI_KEY_INSERT},
+  {KEY_DELETE, ANSI_KEY_DELETE},
+  {KEY_PGUP, ANSI_KEY_PGUP},
+  {KEY_PGDN, ANSI_KEY_PGDN},
+};
+
+#define KEY_SEQ_COUNT (sizeof(key_seqs) / sizeof(key_seqs[0]))
+#define CTRL_MODIFY_MASK 0x1F
+#define SHIFT_MODIFY_MASK 0xDF
 
 static void parse_byte(uint8_t b);
 static void paint(void);
+static void scrollback(int delta);
+static void key_event_to_bytes(KeyEvent *e, uint8_t *dest, uint32_t *len_out);
 
 static bool setup(void)
 {
@@ -73,6 +106,15 @@ static bool setup(void)
 
   mode = MODE_PLAIN;
   
+  history = malloc(HISTORY_LINES * cols * sizeof(FBChar));
+  for (uint32_t i =0; i < HISTORY_LINES * cols; i++) {
+    history[i] = (FBChar) {0, 0};
+  }
+  
+  head = 0;
+  count = 0;
+  view_offset = 0;
+  
   request_screen();
 
   return true;
@@ -84,8 +126,9 @@ int main(int argc, char **argv)
     return 0;
   }
 
-  uint32_t fds[2];
-  if (create_channel(fds) == SYSCALL_ERROR) {
+  uint32_t fds[2]; // output channel
+  uint32_t fds_b[2]; // input channel
+  if (create_channel(fds) == SYSCALL_ERROR || create_channel(fds_b) == SYSCALL_ERROR) {
     return 0;
   }
   
@@ -95,32 +138,114 @@ int main(int argc, char **argv)
   }
   
   if (child_pid == 0) {
+    close_fd(fds[0]);
+    if (dup_fd(fds_b[0], 0) == SYSCALL_ERROR){
+      return 0;
+    }
+    if (fds_b[0] != 0){
+      close_fd(fds_b[0]);
+    }
+    if (fds_b[1] != 1){
+      close_fd(fds_b[1]);
+    }
+
     if (dup_fd(fds[1], 1) == SYSCALL_ERROR) {
       return 0;
     }
     if (fds[1] != 1) {
       close_fd(fds[1]);
     }
-    if (fds[0] != 1) {
-      close_fd(fds[0]);
-    }
 
     char *args[] = {"/bin/depsh"};
     exec("/bin/depsh", args, 1);
     return 0;
   }
+  if (close_fd(fds_b[0]) == SYSCALL_ERROR)
+    return 0;
   if (close_fd(fds[1]) == SYSCALL_ERROR)
     return 0;
+
+  uint32_t key_fd_n;
+  if (create_key_event(&key_fd_n) == SYSCALL_ERROR)
+    return 0;
+
+  allow_fd_sleep(fds_b[1], false);
   
   bool lost_screen = false;
+  uint8_t key_buf[ANSI_KEY_MAX_LEN];
 
   for (;;) {
-    uint32_t c = read_fd_chunk(fds[0], parse_buf, sizeof(parse_buf));
-    if (c == 0 || c == SYSCALL_ERROR)
-      return 0;
+    uint32_t r_bitmap = (1 << fds[0]) | (1 << key_fd_n);
+    uint32_t w_bitmap = 0;
+    uint64_t deadline = FOREVER_SLEEP_TICK;
+    select(&r_bitmap, &w_bitmap, &deadline);
+    uint32_t c = 0;
+    if (r_bitmap & (1 << fds[0])){
+      c = read_fd_chunk(fds[0], parse_buf, sizeof(parse_buf));
+      if (c == 0 || c == SYSCALL_ERROR)
+        return 0;
+      if (view_offset > 0) {
+        view_offset = 0;
+        for (uint32_t r = 0; r < rows; r++) {
+          changed_rows[r] = true;
+        }
+      }
+    }
     for (uint32_t i = 0; i < c; i++) {
       parse_byte(parse_buf[i]);
     }
+
+    if(r_bitmap & (1 << key_fd_n)) {
+      uint32_t e_c = read_fd_chunk(key_fd_n, key_event_buf, sizeof(key_event_buf));
+      if (e_c == 0 || e_c == SYSCALL_ERROR)
+        return 0;
+  
+
+      for (uint32_t i = 0; i < e_c; i++) {
+        KeyEvent event = ((KeyEvent *)(key_event_buf))[i];
+        if (event.mod_flags & FLAG_GOT_SCREEN) {
+          for (uint32_t r = 0; r < rows; r++) {
+            changed_rows[r] = true;
+          }
+          continue;
+        }
+
+        if (event.released)
+          continue;
+
+        if ((event.mod_flags & MOD_LSHIFT)|| (event.mod_flags & MOD_RSHIFT)){
+          int delta = 0;
+          if (event.code == KEY_UP) {
+            delta = 1;
+          }
+          else if (event.code == KEY_DOWN) {
+            delta = -1;
+          }
+          
+          scrollback(delta);
+
+          if (delta) continue;
+        }
+
+        if (event.code == KEY_PGUP) {
+          scrollback(rows - 1);
+          continue;
+        }
+
+        if (event.code == KEY_PGDN){
+          scrollback(-(rows-1));
+          continue;
+        } 
+
+        uint32_t buf_len;
+        key_event_to_bytes(&event, key_buf, &buf_len);
+        if (!buf_len)
+          continue;
+
+        write_fd(fds_b[1], key_buf, buf_len);
+      }
+    }
+
     if (start_drawing(false) == 1) {
       if (lost_screen) {
         for (uint32_t r = 0; r < rows; r++) {
@@ -164,9 +289,16 @@ static void blit_glyph(int r, int c, unsigned char ch, unsigned char color)
 static void draw_cursor(void)
 {
   uint32_t color_val = palette[WHITE];
+  int screen_row = row + view_offset;
+
+  cursor_col = col;
+  cursor_row = row;
+
+  if (screen_row >= rows)
+    return;
 
   for(int r = 0; r < GLYPH_HEIGHT; r++){
-    uint32_t *line = (uint32_t *)(base + (row * GLYPH_HEIGHT + r) * pitch);
+    uint32_t *line = (uint32_t *)(base + (screen_row * GLYPH_HEIGHT + r) * pitch);
     for (int b = 0; b < GLYPH_WIDTH; b++) {
 
       line[col * GLYPH_WIDTH + b] = color_val;
@@ -176,7 +308,7 @@ static void draw_cursor(void)
   if (shadow[row * cols + col].c != ' ') {
     const uint8_t *glyph = &font8x16[shadow[row*cols+col].c * GLYPH_HEIGHT];
     for (int r = 0; r < GLYPH_HEIGHT; r++) {
-      uint32_t *line = (uint32_t *)(base + (row * GLYPH_HEIGHT + r) * pitch);
+      uint32_t *line = (uint32_t *)(base + (screen_row * GLYPH_HEIGHT + r) * pitch);
       for (int b = 0; b < GLYPH_WIDTH; b++) {
         int val = (glyph[r] >> (7 - b)) & 1;
         if (val) 
@@ -184,25 +316,38 @@ static void draw_cursor(void)
       }
     }
   }
-
-  cursor_col = col;
-  cursor_row = row;
 }
 
 static void paint_row(uint32_t r) 
 {
-  for (uint32_t c = 0; c < cols; c++) {
-    blit_glyph(r, c, shadow[r * cols + c].c, shadow[r * cols + c].color);
+  int logical = count + (int) r - view_offset;
+
+  FBChar *src;
+  if (logical < count)
+    src = &history[((head - count + logical + HISTORY_LINES) % HISTORY_LINES) * cols];
+  else
+    src = &shadow[(logical - count) * cols];
+
+  for (int c = 0; c < cols; c++) {
+    blit_glyph(r, c, src[c].c, src[c].color);
   }
 }
 
 static void paint(void)
 {
   changed_rows[cursor_row] = true;
-  for (uint32_t r = 0; r < rows; r++) {
-    if (changed_rows[r]) {
+  for (int r = 0; r < rows; r++) {
+    int logical = count + r - view_offset;
+
+    if (logical < count) {
       paint_row(r);
-      changed_rows[r] = false;
+      continue;
+    }
+
+    int shadow_row = logical - count;
+    if (changed_rows[shadow_row]) {
+      paint_row(r);
+      changed_rows[shadow_row] = false;
     }
   }
 
@@ -221,6 +366,11 @@ static void mark_char(uint32_t r, uint32_t c, unsigned char ch, unsigned char cl
 
 static void scroll(void)
 {
+  memcpy(&history[head*cols], &shadow[0 * cols], cols * sizeof(FBChar));
+  head = (head + 1) % HISTORY_LINES;
+  if (count < HISTORY_LINES)
+    count++;
+
   for (int r = 1; r < rows; r++) {
     for (int c = 0; c < cols; c++){
       FBChar curr = shadow[r * cols + c];
@@ -353,5 +503,47 @@ static void parse_byte(uint8_t b)
     else if (b >= '0' && b <= '9') {
       nums[num_i] = nums[num_i] * 10 + (b - '0'); 
     }
+  }
+}
+static void scrollback(int delta)
+{
+  int off = view_offset + delta;
+
+  if (off > count) off = count;
+  if (off < 0) off = 0;
+  if (off == view_offset) return;
+  view_offset = off;
+  for (uint32_t r = 0; r < rows; r++) {
+    changed_rows[r] = true;
+  }
+}
+
+static void key_event_to_bytes(KeyEvent *e, uint8_t *dest, uint32_t *len_out)
+{
+  if (e->released){
+    *len_out = 0;
+    return;
+  }
+  for (uint32_t i = 0; i < KEY_SEQ_COUNT; i++) {
+    if (key_seqs[i].code == e->code) {
+      uint32_t j = 0;
+      while (j < ANSI_KEY_MAX_LEN && key_seqs[i].seq[j]) {
+        dest[j] = key_seqs[i].seq[j];
+        j++;
+      }
+      *len_out = j;
+      return;
+    }
+  }
+  if (!e->c){
+    *len_out = 0;
+    return;
+  }
+
+  dest[0] = e->c;
+  *len_out = 1;
+
+  if (((e->mod_flags & MOD_RCTRL) || (e->mod_flags & MOD_LCTRL)) && isalpha(e->c)){
+    dest[0] &= CTRL_MODIFY_MASK;
   }
 }

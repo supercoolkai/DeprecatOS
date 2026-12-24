@@ -123,6 +123,7 @@ uint32_t timer_irq_handler(uint32_t esp)
   outb(PIC1_CMD, PIC_EOI);
 
   fb_enforce_deadline();
+  enforce_proc_wake_deadline();
 
   return schedule(esp);
 }

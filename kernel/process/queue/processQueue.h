@@ -24,6 +24,7 @@ typedef struct Process{
   uint32_t parent_pid;
 
   uint32_t asleep_for;
+  uint64_t wake_deadline;
 
   bool adopted;
   bool owes_unmap;

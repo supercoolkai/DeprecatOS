@@ -51,6 +51,8 @@ uint32_t read_log(logReader *r, uint8_t *dest, uint32_t len)
 
 void wake_log_readers(void)
 {
-  if (kprintbuf_check_changed()) 
+  if (kprintbuf_check_changed()) {
     wake(kprintbuf_get_addr());
+    selwake();
+  }
 }

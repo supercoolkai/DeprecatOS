@@ -9,6 +9,8 @@
 #define TIME_BUSY_KICK_THRESHOLD 30000
 #define PROC_FB_START 0x70000000
 
+#define HISTORY_LINES 256
+
 typedef struct {
   unsigned char c;
   unsigned char color;

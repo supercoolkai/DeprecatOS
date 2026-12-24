@@ -57,6 +57,7 @@
 #define SYS_ALLOW_FD_SLEEP 54
 #define SYS_CREATE_KEY_EVENT 55
 #define SYS_CREATE_LOG_READER 56
+#define SYS_SELECT 57
 
 uint32_t write_char(char c)
 {
@@ -696,6 +697,17 @@ uint32_t create_log_reader(uint32_t *fd_out)
     "int $0x80"
     : "=a" (result)
     : "a" (SYS_CREATE_LOG_READER), "b" ((uint32_t) fd_out): "memory"
+  );
+  return result;
+}
+
+uint32_t select(uint32_t *r_bitmap, uint32_t *w_bitmap, uint64_t *deadline)
+{
+  uint32_t result;
+  __asm__ volatile (
+    "int $0x80"
+    : "=a" (result)
+    : "a" (SYS_SELECT), "b" ((uint32_t) r_bitmap), "c" ((uint32_t) deadline), "d" ((uint32_t) w_bitmap): "memory"
   );
   return result;
 }

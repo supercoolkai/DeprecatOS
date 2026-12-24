@@ -23,7 +23,10 @@
 
 #define INIT_PROC_PID 1
 
+#define FOREVER_SLEEP_TICK (uint64_t) -1
+
 extern Process *proc_head;
+extern uint32_t selwait;
 
 typedef struct proc_death_record { 
   uint32_t pid;
@@ -53,6 +56,7 @@ void enter_proc(uint32_t frame_addr);
 uint32_t fork(uint32_t *frame);
 uint32_t wait(uint32_t pid, uint32_t *frame);
 bool wake(uint32_t addr);
+bool selwake(void);
 uint32_t sleep(uint32_t addr, uint32_t *frame);
 bool get_current_unmap_debt(void);
 void set_current_unmap_debt(bool new_status);
@@ -60,6 +64,8 @@ bool set_process_unmap_debt(uint32_t pid, bool new_status);
 proc_fd *get_current_fds(void);
 uint32_t get_current_bytes_transferred(void);
 void set_current_bytes_transferred(uint32_t new_val);
+void enforce_proc_wake_deadline(void);
+void set_current_wake_deadline(uint64_t new_deadline);
 
 #endif
 

@@ -163,6 +163,11 @@ uint32_t kprintbuf_get_oldest_idx(void)
   return 0;
 }
 
+bool kprintbuf_has_unread(uint32_t idx)
+{
+  return curr_buf_ind != idx;
+}
+
 bool kprintbuf_check_changed(void)
 {
   bool old = buf_changed;
