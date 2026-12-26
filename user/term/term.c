@@ -44,6 +44,8 @@ static uint32_t num_i;
 static uint8_t parse_buf[4096];
 static uint8_t key_event_buf[512 * sizeof(KeyEvent)];
 
+static uint32_t child_fd_in;
+
 #define CTRL_MODIFY_MASK 0x1F
 #define SHIFT_MODIFY_MASK 0xDF
 
@@ -51,6 +53,8 @@ static void parse_byte(uint8_t b);
 static void paint(void);
 static void scrollback(int delta);
 static void key_event_to_bytes(KeyEvent *e, uint8_t *dest, uint32_t *len_out);
+static uint32_t uint32_to_digits(uint32_t n, uint8_t *out);
+static void send_rowcol_dims(bool is_dims);
 
 static bool setup(void)
 {
@@ -150,7 +154,8 @@ int main(int argc, char **argv)
   if (create_key_event(&key_fd_n) == SYSCALL_ERROR)
     return 0;
 
-  allow_fd_sleep(fds_b[1], false);
+  child_fd_in = fds_b[1];
+  allow_fd_sleep(child_fd_in, false);
   
   bool lost_screen = false;
   uint8_t key_buf[ANSI_KEY_MAX_LEN];
@@ -476,6 +481,16 @@ static void parse_byte(uint8_t b)
           clear();
         }
       }
+      else if (b == 'n') {
+        if (nums[0] == 6) {
+          send_rowcol_dims(false);
+        }
+      }
+      else if (b == 't') {
+        if (nums[0] == 18) {
+          send_rowcol_dims(true);
+        }
+      }
       mode = MODE_PLAIN;
       return;
     }
@@ -530,4 +545,73 @@ static void key_event_to_bytes(KeyEvent *e, uint8_t *dest, uint32_t *len_out)
   if (((e->mod_flags & MOD_RCTRL) || (e->mod_flags & MOD_LCTRL)) && isalpha(e->c)){
     dest[0] &= CTRL_MODIFY_MASK;
   }
+}
+
+static uint32_t uint32_to_digits(uint32_t n, uint8_t *out)
+{
+  uint32_t cnt = 0;
+  uint32_t curr = n;
+  uint8_t tmp[11];
+
+  do {
+    tmp[cnt] = '0' + curr % 10;
+    curr /= 10;
+    cnt++;
+  } while (curr > 0);
+
+  for (uint32_t i = cnt; i > 0; i--) {
+    out[cnt - i] = tmp[i-1];
+  }
+
+  return cnt;
+}
+
+static void send_rowcol_dims(bool is_dims)
+{
+  uint8_t buf[32] = {ESC_PREFIX[0], '['};
+  uint32_t buf_idx = 2;
+
+  if (is_dims){
+    buf[buf_idx++] = '8';
+    buf[buf_idx++] = ';';
+    
+    uint8_t rows_digits[11];
+    uint32_t rows_len = uint32_to_digits(rows, rows_digits);
+
+    for (uint32_t  i = 0; i < rows_len; i++) {
+      buf[buf_idx++] = rows_digits[i];
+    }
+
+    buf[buf_idx++] = ';';
+
+    uint8_t cols_digits[11];
+    uint32_t cols_len = uint32_to_digits(cols, cols_digits);
+
+    for (uint32_t  i = 0; i < cols_len; i++) {
+      buf[buf_idx++] = cols_digits[i];
+    }
+
+    buf[buf_idx++] = 't';
+  }
+  else{
+    uint8_t row_digits[11];
+    uint32_t row_len = uint32_to_digits(row + 1, row_digits);
+    
+    for (uint32_t  i = 0; i < row_len; i++) {
+      buf[buf_idx++] = row_digits[i];
+    }
+
+    buf[buf_idx++] = ';';
+
+    uint8_t col_digits[11];
+    uint32_t col_len = uint32_to_digits(col + 1, col_digits);
+
+    for (uint32_t  i = 0; i < col_len; i++) {
+      buf[buf_idx++] = col_digits[i];
+    }
+
+    buf[buf_idx++] = 'R';
+  }
+
+  write_fd(child_fd_in, buf, buf_idx);
 }
