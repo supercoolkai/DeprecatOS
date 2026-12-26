@@ -41,6 +41,8 @@ static bool graphics_mode_on;
 static screen_hold_req *req_head;
 static screen_holder *holder;
 
+static void snap_to_live(void);
+
 void map_fb_pages(uint32_t tree_addr)
 {
   for (uint32_t off = 0; off < size; off += PAGE_SIZE) {
@@ -242,8 +244,6 @@ static void del_cursor(void)
 
 static void scroll(void)
 {
-  del_cursor();
-
   memcpy(&history[head*cols], &shadow[0 * cols], cols * sizeof(FBChar));
   head = (head + 1) % HISTORY_LINES;
   if (count < HISTORY_LINES)
@@ -271,15 +271,7 @@ static void scroll(void)
   if (graphics_mode_on)
     return;
 
-  memmove((uint8_t *) base,
-         (const uint8_t *) base + GLYPH_HEIGHT * pitch,
-         (rows - 1) * GLYPH_HEIGHT * pitch);
-
-  memset((uint8_t *) base + (rows - 1) * GLYPH_HEIGHT * pitch, 
-         0, 
-         GLYPH_HEIGHT * pitch);
-
-  draw_cursor();
+  snap_to_live();
 }
 
 static void view_repaint(void)
