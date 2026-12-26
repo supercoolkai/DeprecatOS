@@ -44,25 +44,6 @@ static uint32_t num_i;
 static uint8_t parse_buf[4096];
 static uint8_t key_event_buf[512 * sizeof(KeyEvent)];
 
-typedef struct {
-  KeyCode code;
-  const char *seq;
-} key_seq;
-
-static const key_seq key_seqs[] = {
-  {KEY_UP, ANSI_KEY_UP},
-  {KEY_DOWN, ANSI_KEY_DOWN},
-  {KEY_RIGHT, ANSI_KEY_RIGHT},
-  {KEY_LEFT, ANSI_KEY_LEFT},
-  {KEY_HOME, ANSI_KEY_HOME},
-  {KEY_END, ANSI_KEY_END},
-  {KEY_INSERT, ANSI_KEY_INSERT},
-  {KEY_DELETE, ANSI_KEY_DELETE},
-  {KEY_PGUP, ANSI_KEY_PGUP},
-  {KEY_PGDN, ANSI_KEY_PGDN},
-};
-
-#define KEY_SEQ_COUNT (sizeof(key_seqs) / sizeof(key_seqs[0]))
 #define CTRL_MODIFY_MASK 0x1F
 #define SHIFT_MODIFY_MASK 0xDF
 

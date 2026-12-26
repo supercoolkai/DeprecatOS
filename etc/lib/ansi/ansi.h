@@ -2,6 +2,7 @@
 #define ANSI_H
 
 #include "colors/colors.h"
+#include "keys/input.h"
 
 #define ESC_PREFIX "\x1b"
 #define ESC_SUFFIX_LEN 5
@@ -38,6 +39,16 @@
 #define ANSI_KEY_MAX_LEN 4
 
 #define MAX_ESC_NUMS 4
+
+typedef struct {
+  KeyCode code;
+  const char *seq;
+  uint8_t ctrl_key;
+} key_seq;
+
+#define KEY_SEQ_COUNT 10
+
+extern const key_seq key_seqs[KEY_SEQ_COUNT];
 
 typedef struct {
   const char *esc_clr;

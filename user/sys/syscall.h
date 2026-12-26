@@ -4,6 +4,10 @@
 #include "memory/boundaries/boundaries.h"
 #include <stdint.h>
 
+// fd stuff
+#define FD_IN 0
+#define FD_OUT 1
+
 uint32_t write_char(char c);
 uint32_t write_string(char *c);
 uint32_t get_ticks(uint64_t *tick_out);
