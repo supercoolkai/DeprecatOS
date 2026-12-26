@@ -65,4 +65,9 @@ typedef enum parser_mode{
 extern PrintfColor esc_clr_palette_foregrnd[];
 extern PrintfColor esc_clr_palette_bright[];
 
+#define FB_CLR_COUNT 16
+
+extern const char *const fb_clr_to_ansi[FB_CLR_COUNT];
+const char *get_fb_color_ansi(unsigned char clr);
+
 #endif

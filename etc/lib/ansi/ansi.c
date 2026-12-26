@@ -24,6 +24,25 @@ PrintfColor esc_clr_palette_bright[] = {
   {"97", WHITE},
 };
 
+const char *const fb_clr_to_ansi[FB_CLR_COUNT] = {
+  [BLACK] = ANSI_BLACK,
+  [BLUE] = ANSI_BLUE,
+  [GREEN] = ANSI_GREEN,
+  [CYAN] = ANSI_CYAN,
+  [RED] = ANSI_RED,
+  [MAGENTA] = ANSI_MAGENTA,
+  [ORANGE] = ANSI_WHITE,
+  [GRAY] = ANSI_WHITE,
+  [DARK_GRAY] = ANSI_BRIGHT_BLACK,
+  [LIGHT_BLUE] = ANSI_BRIGHT_BLUE,
+  [LIGHT_GREEN] = ANSI_BRIGHT_GREEN,
+  [LIGHT_CYAN] = ANSI_BRIGHT_CYAN,
+  [LIGHT_RED] = ANSI_BRIGHT_RED,
+  [LIGHT_MAGENTA] = ANSI_BRIGHT_MAGENTA,
+  [YELLOW] = ANSI_YELLOW,
+  [WHITE] = ANSI_WHITE,
+};
+
 const key_seq key_seqs[KEY_SEQ_COUNT] = {
   {KEY_UP, ANSI_KEY_UP, CTRL_KEY_UP},
   {KEY_DOWN, ANSI_KEY_DOWN, CTRL_KEY_DOWN},
@@ -36,3 +55,11 @@ const key_seq key_seqs[KEY_SEQ_COUNT] = {
   {KEY_PGUP, ANSI_KEY_PGUP, CTRL_KEY_PGUP},
   {KEY_PGDN, ANSI_KEY_PGDN, CTRL_KEY_PGDN},
 };
+
+const char *get_fb_color_ansi(unsigned char clr)
+{
+  if (clr >= FB_CLR_COUNT)
+    return ANSI_WHITE;
+
+  return fb_clr_to_ansi[clr];
+}
