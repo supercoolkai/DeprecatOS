@@ -477,6 +477,9 @@ static void parse_byte(uint8_t b)
         else if (clr_n >= 30 && clr_n <= 37) {
           set_color(esc_clr_palette_foregrnd[clr_n - 30].fb_clr);
         }
+        else if (clr_n >= 90 && clr_n <= 97) {
+          set_color(esc_clr_palette_bright[clr_n - 90].fb_clr);
+        }
       }
       else if (b == 'H') {
         uint32_t r = nums[0];

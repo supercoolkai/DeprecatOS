@@ -61,6 +61,9 @@ static void parse_byte(uint8_t b, unsigned char *ch, unsigned char *clr)
         else if (clr_n >= 30 && clr_n <= 37) {
           *clr = esc_clr_palette_foregrnd[clr_n - 30].fb_clr;
         }
+        else if (clr_n >= 90 && clr_n <= 97) {
+          *clr = esc_clr_palette_bright[clr_n - 90].fb_clr;
+        }
       }
       mode = MODE_PLAIN;
       return;

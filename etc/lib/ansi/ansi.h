@@ -16,6 +16,15 @@
 #define ANSI_WHITE ESC_PREFIX "[37m"
 #define ANSI_RESET ESC_PREFIX "[39m"
 
+#define ANSI_BRIGHT_BLACK ESC_PREFIX "[90m"
+#define ANSI_BRIGHT_RED ESC_PREFIX "[91m"
+#define ANSI_BRIGHT_GREEN ESC_PREFIX "[92m"
+#define ANSI_BRIGHT_YELLOW ESC_PREFIX "[93m"
+#define ANSI_BRIGHT_BLUE ESC_PREFIX "[94m"
+#define ANSI_BRIGHT_MAGENTA ESC_PREFIX "[95m"
+#define ANSI_BRIGHT_CYAN ESC_PREFIX "[96m"
+#define ANSI_BRIGHT_WHITE ESC_PREFIX "[97m"
+
 #define ANSI_KEY_UP ESC_PREFIX "[A"
 #define ANSI_KEY_DOWN ESC_PREFIX "[B"
 #define ANSI_KEY_RIGHT ESC_PREFIX "[C"
@@ -43,5 +52,6 @@ typedef enum parser_mode{
 } parser_mode;
 
 extern PrintfColor esc_clr_palette_foregrnd[];
+extern PrintfColor esc_clr_palette_bright[];
 
 #endif
