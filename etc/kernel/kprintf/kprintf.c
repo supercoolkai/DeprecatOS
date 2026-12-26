@@ -139,6 +139,16 @@ void kprintf(const char *str)
   kprintf_s(str, size, flags);
 }
 
+void kprintf_len(const char *str, uint32_t size)
+{
+  uint32_t flags = HELPER_SERIAL_FLAG | HELPER_STORE_IN_BUF_FLAG;
+  if (good_to_fb) {
+    flags |= HELPER_FB_FLAG; 
+  }
+  
+  kprintf_s(str, size, flags);
+}
+
 uint32_t kprintbuf_take(uint32_t *idx, uint8_t *dest, uint32_t len)
 {
   uint32_t cnt = min(len, curr_buf_ind - *idx);

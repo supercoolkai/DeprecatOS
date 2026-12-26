@@ -65,6 +65,7 @@ uint32_t allow_fd_sleep(uint32_t fd, bool sleep);
 uint32_t create_key_event(uint32_t *fd_out);
 uint32_t create_log_reader(uint32_t *fd_out);
 uint32_t select(uint32_t *r_bitmap, uint32_t *w_bitmap, uint64_t *deadline);
+uint32_t write_log(const char *str, uint32_t len);
 
 
 #endif

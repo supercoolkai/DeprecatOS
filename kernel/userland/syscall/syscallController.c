@@ -964,6 +964,9 @@ static uint32_t sys_halt(uint32_t *frame)
   mark_fs_state(root_fs, true);
 
   ata_flush_drives();
+  
+  fb_set_graphics_mode(false);
+  kprintf(ANSI_YELLOW "\nhalt completed, safe to power off" ANSI_RESET);
 
   for (;;) __asm__ volatile ("hlt");
 }
@@ -1656,6 +1659,22 @@ static uint32_t sys_select(uint32_t *frame)
   return retry_syscall((Channel *)(&selwait), frame, frame[7]);
 }
 
+static uint32_t sys_write_log(uint32_t *frame)
+{
+  const char *str = (const char *) frame[4];
+  uint32_t len = frame[6];
+  
+  struct region_row *rows = get_current_rows();
+  if (!check_in_bounds(rows, (uint32_t) str, len)) {
+    frame[7] = SYSCALL_ERROR;
+    return (uint32_t) frame;
+  }
+
+  kprintf_len(str, len);
+  frame[7] = 0;
+  return (uint32_t) frame;
+}
+
 static uint32_t (*syscall_table[])(uint32_t *) = {
   sys_write_char,
   sys_write_string,
@@ -1714,6 +1733,7 @@ static uint32_t (*syscall_table[])(uint32_t *) = {
   sys_create_key_event,
   sys_create_log_reader,
   sys_select,
+  sys_write_log,
 };
 
 void syscall_init(void)

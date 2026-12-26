@@ -9,7 +9,5 @@ void cmd_halt(char *args)
     return;
   }
   
-  clear_screen();
-  write_string("halt completed, safe to power off");
   halt();
 }

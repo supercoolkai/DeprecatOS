@@ -58,6 +58,7 @@
 #define SYS_CREATE_KEY_EVENT 55
 #define SYS_CREATE_LOG_READER 56
 #define SYS_SELECT 57
+#define SYS_WRITE_LOG 58
 
 uint32_t write_char(char c)
 {
@@ -708,6 +709,17 @@ uint32_t select(uint32_t *r_bitmap, uint32_t *w_bitmap, uint64_t *deadline)
     "int $0x80"
     : "=a" (result)
     : "a" (SYS_SELECT), "b" ((uint32_t) r_bitmap), "c" ((uint32_t) deadline), "d" ((uint32_t) w_bitmap): "memory"
+  );
+  return result;
+}
+
+uint32_t write_log(const char *str, uint32_t len)
+{
+  uint32_t result;
+  __asm__ volatile (
+    "int $0x80"
+    : "=a" (result)
+    : "a" (SYS_WRITE_LOG), "b" ((uint32_t) str), "c" (len): "memory"
   );
   return result;
 }
