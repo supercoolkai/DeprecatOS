@@ -7,12 +7,9 @@
 #include <stdint.h>
 #include "drivers/timer/timerController.h"
 #include "idt/idtController.h"
-#include "drivers/serial/serialController.h"
 #include "drivers/fb/fbController.h"
-#include "colors/colors.h"
 #include "memory/paging/paging.h"
 #include "process/scheduler/scheduler.h"
-#include "rb/ringBuffer.h"
 #include "userland/userland.h"
 #include "fs/ext2/directoryController.h"
 #include "fs/block/blockController.h"
@@ -38,39 +35,9 @@ static bool check_name_in_bounds(struct region_row *rows, uint32_t base)
   return false;
 }
 
-static uint32_t sys_write_char(uint32_t *frame)
+static uint32_t sys_removed(uint32_t *frame)
 {
-  serial_write_char((char)frame[4]);
-  fb_draw_char_upd((char)frame[4], WHITE);
-
-  frame[7] = 0;
-  return (uint32_t) frame;
-}
-
-static uint32_t sys_write_string(uint32_t *frame)
-{
-  struct region_row *rows = get_current_rows();
-  char *s = (char *) frame[4];
-  
-  uint32_t i = 0;
-
-  for (;;){
-
-    if(!check_in_bounds(rows, (uint32_t) s + i, 1)){
-      frame[7] = SYSCALL_ERROR;
-      return (uint32_t) frame;
-    }
-    char c = s[i];
-    
-    if (c == 0)
-      break;
-
-    serial_write_char(c);
-    fb_draw_char_upd(c, WHITE);
-
-    i++;
-  }
-  frame[7] = 0;
+  frame[7] = SYSCALL_ERROR;
   return (uint32_t) frame;
 }
 
@@ -103,66 +70,10 @@ static uint32_t sys_exit_curr(uint32_t *frame)
   return res;
 }
 
-static uint32_t sys_read_char(uint32_t *frame)
-{
-  unsigned char c;
-  
-
-  if(rb_pop(&g_rb, &c))
-  {
-    frame[7] = c;
-  }
-
-  else{
-    frame[7] = SENTINEL;
-  }
-
-  return (uint32_t) frame;
-}
-
 static uint32_t sys_yield(uint32_t *frame)
 {
   frame[7] = 0;
   return schedule((uint32_t) frame);
-}
-
-static uint32_t sys_write_char_color(uint32_t *frame)
-{
-  unsigned char color = (unsigned char) frame[6];
-  serial_write_char((char)frame[4]);
-  fb_draw_char_upd((char)frame[4], color);
-
-  frame[7] = 0;
-  return (uint32_t) frame;
-}
-
-static uint32_t sys_write_string_color(uint32_t *frame)
-{
-  struct region_row *rows = get_current_rows();
-  char *s = (char *) frame[4];
-  unsigned char color = (unsigned char) frame[6];
-  
-  uint32_t i = 0;
-
-  for (;;){
-
-    if(!check_in_bounds(rows, (uint32_t) s + i, 1)){
-      frame[7] = SYSCALL_ERROR;
-      return (uint32_t) frame;
-    }
-    char c = s[i];
-    
-    if (c == 0)
-      break;
-
-    serial_write_char(c);
-    fb_draw_char_upd(c, color);
-
-    i++;
-  }
-  frame[7] = 0;
-  return (uint32_t) frame;
-
 }
 
 static uint32_t resolve_dir(const char *s, bool split_leaf_sym, struct fs_info **fs)
@@ -291,29 +202,6 @@ static uint32_t sys_resolve_dir(uint32_t *frame)
   return (uint32_t) frame;
 }
 
-static uint32_t sys_write_string_len(uint32_t *frame)
-{
-  struct region_row *rows = get_current_rows();
-  uint32_t base = frame[4];
-  const char *s = (const char *) base;
-  uint32_t len = frame[6];
-  
-  if (!check_in_bounds(rows, base, len)) {
-    frame[7] = SYSCALL_ERROR;
-    return (uint32_t) frame;
-  }
-
-  for (uint32_t i = 0; i < len; i++){
-    const char c = s[i];
-
-    serial_write_char(c);
-    fb_draw_char_upd(c, WHITE);
-  }
-
-  frame[7] = 0;
-  return (uint32_t) frame;
-}
-
 static uint32_t sys_get_stat(uint32_t *frame)
 {
   struct region_row *rows = get_current_rows();
@@ -420,49 +308,6 @@ static uint32_t sys_remove_dir(uint32_t *frame)
   return (uint32_t) frame;
 }
 
-static uint32_t sys_get_screen_dims(uint32_t *frame)
-{
-  struct region_row *rows = get_current_rows();
-  uint32_t *row_out = (uint32_t *) frame[4];
-  uint32_t *col_out = (uint32_t *) frame[6];
-  
-  if (!check_in_bounds(rows, (uint32_t) row_out, sizeof(uint32_t))) {
-    frame[7] = SYSCALL_ERROR;
-    return (uint32_t) frame;
-  }
-  
-  if (!check_in_bounds(rows, (uint32_t) col_out, sizeof(uint32_t))) {
-    frame[7] = SYSCALL_ERROR;
-    return (uint32_t) frame;
-  }
-
-  fb_get_screen_dims(row_out, col_out);
-
-  frame[7] = 0;
-  return (uint32_t) frame;
-}
-
-static uint32_t sys_set_cursor(uint32_t *frame)
-{
-  uint32_t row_in = frame[4];
-  uint32_t col_in = frame[6];
-
-  if (!fb_set_cursor(row_in, col_in)){
-    frame[7] = SYSCALL_ERROR;
-  }
-  else{
-    frame[7] = 0;
-  }
-  return (uint32_t) frame;
-}
-
-static uint32_t sys_clear_screen(uint32_t *frame)
-{
-  fb_clear_screen();
-  frame[7] = 0;
-  return (uint32_t) frame;
-}
-
 static uint32_t sys_replace_inode(uint32_t *frame)
 {
   struct region_row *rows = get_current_rows();
@@ -520,111 +365,6 @@ static uint32_t sys_make_inode(uint32_t *frame)
     *fs_out = (uint32_t) (fs_temp - fs_entries);
 
   frame[7] =  (inode_n == INODE_ERROR) ? SYSCALL_ERROR : inode_n; 
-  return (uint32_t) frame;
-}
-
-static uint32_t sys_set_cursor_no_upd(uint32_t *frame)
-{
-  uint32_t row_in = frame[4];
-  uint32_t col_in = frame[6];
-
-  if (!fb_set_cursor_no_upd(row_in, col_in)){
-    frame[7] = SYSCALL_ERROR;
-  }
-  else{
-    frame[7] = 0;
-  }
-  return (uint32_t) frame;
-}
-
-static uint32_t sys_write_char_no_upd(uint32_t *frame)
-{
-  serial_write_char((char)frame[4]);
-  fb_draw_char_no_upd((char)frame[4], WHITE);
-
-  frame[7] = 0;
-  return (uint32_t) frame;
-}
-
-static uint32_t sys_write_string_no_upd(uint32_t *frame)
-{
-  struct region_row *rows = get_current_rows();
-  char *s = (char *) frame[4];
-
-  uint32_t i = 0;
-
-  for (;;){
-
-    if(!check_in_bounds(rows, (uint32_t) s + i, 1)){
-      frame[7] = SYSCALL_ERROR;
-      return (uint32_t) frame;
-    }
-    char c = s[i];
-
-    if (c == 0)
-      break;
-
-    serial_write_char(c);
-    fb_draw_char_no_upd(c, WHITE);
-
-    i++;
-  }
-  frame[7] = 0;
-  return (uint32_t) frame;
-}
-
-static uint32_t sys_write_string_len_no_upd(uint32_t *frame)
-{
-  struct region_row *rows = get_current_rows();
-  uint32_t base = frame[4];
-  const char *s = (const char *) base;
-  uint32_t len = frame[6];
-
-  if (!check_in_bounds(rows, base, len)) {
-    frame[7] = SYSCALL_ERROR;
-    return (uint32_t) frame;
-  }
-
-  for (uint32_t i = 0; i < len; i++){
-    const char c = s[i];
-
-    serial_write_char(c);
-    fb_draw_char_no_upd(c, WHITE);
-  }
-
-  frame[7] = 0;
-  return (uint32_t) frame;
-}
-
-static uint32_t sys_set_scrollback(uint32_t *frame)
-{
-  bool v = frame[4];
-
-  fb_set_scrollback(v);
-
-  frame[7] = 0;
-  return (uint32_t) frame;
-}
-
-static uint32_t sys_get_cursor(uint32_t *frame)
-{
-  struct region_row *rows = get_current_rows();
-  uint32_t *row_out = (uint32_t *) frame[4];
-  uint32_t *col_out = (uint32_t *) frame[6];
-  
-  if (!check_in_bounds(rows, (uint32_t) row_out, sizeof(uint32_t))) {
-    frame[7] = SYSCALL_ERROR;
-    return (uint32_t) frame;
-  }
-  
-  if (!check_in_bounds(rows, (uint32_t) col_out, sizeof(uint32_t))) {
-    frame[7] = SYSCALL_ERROR;
-    return (uint32_t) frame;
-  }
-  
-  fb_get_cursor(row_out, col_out);
-
-  frame[7] = 0;
   return (uint32_t) frame;
 }
 
@@ -1676,32 +1416,32 @@ static uint32_t sys_write_log(uint32_t *frame)
 }
 
 static uint32_t (*syscall_table[])(uint32_t *) = {
-  sys_write_char,
-  sys_write_string,
+  sys_removed,
+  sys_removed,
   sys_get_ticks,
   sys_exit_curr,
-  sys_read_char,
+  sys_removed,
   sys_yield,
-  sys_write_char_color,
-  sys_write_string_color,
+  sys_removed,
+  sys_removed,
   sys_read_chunk,
   sys_resolve_dir,
-  sys_write_string_len,
+  sys_removed,
   sys_get_stat,
   sys_make_dir,
   sys_remove_inode,
   sys_remove_dir,
-  sys_get_screen_dims,
-  sys_set_cursor,
-  sys_clear_screen,
+  sys_removed,
+  sys_removed,
+  sys_removed,
   sys_replace_inode,
   sys_make_inode,
-  sys_set_cursor_no_upd,
-  sys_write_char_no_upd,
-  sys_write_string_no_upd,
-  sys_write_string_len_no_upd,
-  sys_set_scrollback,
-  sys_get_cursor,
+  sys_removed,
+  sys_removed,
+  sys_removed,
+  sys_removed,
+  sys_removed,
+  sys_removed,
   sys_get_epoch,
   sys_rename_inode,
   sys_append_to_inode,
