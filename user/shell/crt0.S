@@ -10,6 +10,7 @@ movw %ax, %fs
 movw %ax, %gs
 
 call main
+call pflush
 
 movl $SYS_EXIT, %eax
 int $0x80

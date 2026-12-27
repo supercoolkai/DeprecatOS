@@ -131,7 +131,7 @@ void read_line(char *buf)
   uint32_t comp;
   unsigned char c;
   for (;;){
-    comp = read_char();
+    comp = read_char(125);
     c = (unsigned char) comp;
     if (comp == SENTINEL){
       yield();

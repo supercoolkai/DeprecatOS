@@ -1,4 +1,9 @@
 #include "sys/syscall.h"
+#include "errors.h"
+#include "ansi/ansi.h"
+#include "ulib/parseAnsi/parseAnsi.h"
+#include "ulib/print/print.h"
+#include "strlen/strlen.h"
 #include <stdint.h>
 
 #define SYS_WRITE_CHAR 1
@@ -62,24 +67,13 @@
 
 uint32_t write_char(char c)
 {
-  uint32_t result;
-  __asm__ volatile (
-    "int $0x80"
-    : "=a" (result)
-    : "a" (SYS_WRITE_CHAR), "b" ((uint32_t) c)
-  );
-  return result;
+  pappend((const uint8_t *) &c, 1);
+  return 0;
 }
 uint32_t write_string(char *c)
 {
-  uint32_t result;
-  __asm__ volatile (
-    "int $0x80"
-    : "=a" (result)
-    : "a" (SYS_WRITE_STR), "b" ((uint32_t) c) : "memory"
-  );
-
-  return result;
+  pappend((const uint8_t *) c, strlen(c));
+  return 0;
 }
 uint32_t get_ticks(uint64_t *tick_out)
 {
@@ -94,6 +88,7 @@ uint32_t get_ticks(uint64_t *tick_out)
 }
 uint32_t exit_curr(void)
 {
+  pflush();
  uint32_t result;
   __asm__ volatile (
     "int $0x80"
@@ -103,16 +98,10 @@ uint32_t exit_curr(void)
 
   return result;
 }
-uint32_t read_char(void)
+uint32_t read_char(uint32_t esc_wait)
 {
- uint32_t result;
-  __asm__ volatile (
-    "int $0x80"
-    : "=a" (result)
-    : "a" (SYS_READ_CHAR)
-  );
-
-  return result;
+  pflush();
+  return read_key(esc_wait, FOREVER_SLEEP_TICK);
 }
 uint32_t yield(void)
 {
@@ -128,24 +117,21 @@ uint32_t yield(void)
 
 uint32_t write_char_color(char c, unsigned char color)
 {
-  uint32_t result;
-  __asm__ volatile (
-    "int $0x80"
-    : "=a" (result)
-    : "a" (SYS_WRITE_CHAR_COLOR), "b" ((uint32_t) c), "c" ((uint32_t) color)
-  );
-  return result;
+  const char *ansi = get_fb_color_ansi(color);
+  pappend(ansi, strlen(ansi));
+  pappend((const char *) &c, 1);
+  pappend(ANSI_RESET, strlen(ANSI_RESET));
+
+  return 0;
 }
 uint32_t write_string_color(char *c, unsigned char color)
 {
-  uint32_t result;
-  __asm__ volatile (
-    "int $0x80"
-    : "=a" (result)
-    : "a" (SYS_WRITE_STR_COLOR), "b" ((uint32_t) c), "c" ((uint32_t) color): "memory"
-  );
+  const char *ansi = get_fb_color_ansi(color);
+  pappend(ansi, strlen(ansi));
+  pappend((const char *) c, strlen(c));
+  pappend(ANSI_RESET, strlen(ANSI_RESET));
 
-  return result;
+  return 0;
 }
 uint32_t read_chunk(uint32_t fs, uint32_t inode_n, uint32_t chunk_num, uint32_t *buf)
 {
@@ -172,14 +158,8 @@ uint32_t resolve_dir(const char *c, uint32_t *fs_out)
 
 uint32_t write_string_len(const char *buf, uint32_t len)
 {
-  uint32_t result;
-  __asm__ volatile (
-    "int $0x80"
-    : "=a" (result)
-    : "a" (SYS_WRITE_STR_LEN), "b" ((uint32_t) buf), "c" (len): "memory"
-  );
-
-  return result;
+  pappend((const uint8_t *) buf, len);
+  return 0;
 }
 
 uint32_t get_stat(uint32_t fs, uint32_t inode_n, uint32_t *buf)
@@ -232,38 +212,55 @@ uint32_t rm_dir(uint32_t fs, uint32_t inode_n, const char *name)
 
 uint32_t get_screen_dims(uint32_t *row_out, uint32_t *col_out)
 {
-  uint32_t result;
-  __asm__ volatile (
-    "int $0x80"
-    : "=a" (result)
-    : "a" (SYS_GET_SCREEN_DIMS), "b" (row_out), "c" (col_out): "memory"
-  );
+  pappend(ESC_PREFIX "[18t", 5);
+  pflush();
 
-  return result;
+  uint64_t deadline;
+  get_ticks(&deadline);
+  deadline += 1000;
+  uint32_t ret_val = handle_size_cursor(SIZE_READ, deadline, 50, row_out, col_out);
+  if (ret_val == GENERAL_ERROR){
+    *row_out = 25;
+    *col_out = 80;
+    return SYSCALL_ERROR;
+  }
+  
+
+  return 0;
 }
 
 uint32_t set_cursor(uint32_t row, uint32_t col)
 {
-  uint32_t result;
-  __asm__ volatile (
-    "int $0x80"
-    : "=a" (result)
-    : "a" (SYS_SET_CURSOR), "b" (row), "c" (col): "memory"
-  );
+  uint8_t buf[32] = {ESC_PREFIX[0], '['};
+  uint32_t buf_idx = 2;
+  
+  uint8_t row_digits[11];
+  uint32_t row_len = uint32_to_digits(row+1, row_digits);
 
-  return result;
+  for (uint32_t i = 0; i < row_len; i++) {
+    buf[buf_idx++] = row_digits[i];
+  }
+  
+  buf[buf_idx++] = ';';
+
+  uint8_t col_digits[11];
+  uint32_t col_len = uint32_to_digits(col+1, col_digits);
+
+  for (uint32_t i = 0; i < col_len; i++) {
+    buf[buf_idx++] = col_digits[i];
+  }
+
+  buf[buf_idx++] = 'H';
+
+  pappend((const char *) buf, buf_idx);
+
+  return 0;
 }
 
 uint32_t clear_screen(void)
 {
-  uint32_t result;
-  __asm__ volatile (
-    "int $0x80"
-    : "=a" (result)
-    : "a" (SYS_CLEAR_SCREEN)
-  );
-
-  return result;
+  pappend(ESC_PREFIX "[2J" ESC_PREFIX "[H", 7);
+  return 0;
 }
 
 uint32_t fsave(uint32_t fs, uint32_t inode_n, uint16_t *buf, uint32_t f_size)
@@ -292,73 +289,44 @@ uint32_t touch(uint32_t fs, uint32_t inode_n, const char *name, uint32_t *fs_out
 
 uint32_t set_cursor_no_upd(uint32_t row, uint32_t col)
 {
-  uint32_t result;
-  __asm__ volatile (
-    "int $0x80"
-    : "=a" (result)
-    : "a" (SYS_SET_CURSOR_NO_UPD), "b" (row), "c" (col): "memory"
-  );
-
-  return result;
+  return set_cursor(row, col);
 }
 
 uint32_t write_char_no_upd(char c)
 {
-  uint32_t result;
-  __asm__ volatile (
-    "int $0x80"
-    : "=a" (result)
-    : "a" (SYS_WRITE_CHAR_NO_UPD), "b" ((uint32_t) c)
-  );
-  return result;
+  return write_char(c);
 }
 
 uint32_t write_string_no_upd(char *c)
 {
-  uint32_t result;
-  __asm__ volatile (
-    "int $0x80"
-    : "=a" (result)
-    : "a" (SYS_WRITE_STR_NO_UPD), "b" ((uint32_t) c) : "memory"
-  );
-
-  return result;
+  return write_string(c);
 }
 
 uint32_t write_string_len_no_upd(const char *buf, uint32_t len)
 {
-  uint32_t result;
-  __asm__ volatile (
-    "int $0x80"
-    : "=a" (result)
-    : "a" (SYS_WRITE_STR_LEN_NO_UPD), "b" ((uint32_t) buf), "c" (len): "memory"
-  );
-
-  return result;
+  return write_string_len(buf, len);
 }
 
 uint32_t set_scrollback(bool v)
 {
-  uint32_t result;
-  __asm__ volatile (
-    "int $0x80"
-    : "=a" (result)
-    : "a" (SYS_SET_SCROLLBACK), "b" ((uint32_t) v) : "memory"
-  );
-
-  return result;
+  return 0;
 }
 
 uint32_t get_cursor(uint32_t *row, uint32_t *col)
 {
-  uint32_t result;
-  __asm__ volatile (
-    "int $0x80"
-    : "=a" (result)
-    : "a" (SYS_GET_CURSOR), "b" (row), "c" (col): "memory"
-  );
-
-  return result;
+  pappend(ESC_PREFIX "[6n", 4);
+  pflush();
+  uint64_t deadline;
+  get_ticks(&deadline);
+  deadline += 1000;
+  uint32_t ret_val = handle_size_cursor(CURSOR_READ, deadline, 50, row, col);
+  if (ret_val == GENERAL_ERROR){
+    *row = 0;
+    *col = 0;
+    return SYSCALL_ERROR;
+  }
+  
+  return ret_val;
 }
 uint32_t get_epoch(uint64_t *epoch_out)
 {
@@ -482,6 +450,7 @@ uint32_t umount(const char *name)
 
 uint32_t halt(void)
 {
+  pflush();
  uint32_t result;
   __asm__ volatile (
     "int $0x80"
@@ -517,6 +486,7 @@ uint32_t get_heap_row(struct region_row *row_out)
 
 uint32_t fork(void)
 {
+  pflush();
   uint32_t  result;
   __asm__ volatile (
     "int $0x80"
@@ -528,6 +498,7 @@ uint32_t fork(void)
 
 uint32_t wait(uint32_t pid)
 {
+  pflush();
   uint32_t  result;
   __asm__ volatile (
     "int $0x80"
@@ -539,6 +510,7 @@ uint32_t wait(uint32_t pid)
 
 uint32_t exec(const char *path, char **args, uint32_t args_len)
 {
+  pflush();
   uint32_t  result;
   __asm__ volatile (
     "int $0x80"
@@ -722,4 +694,9 @@ uint32_t write_log(const char *str, uint32_t len)
     : "a" (SYS_WRITE_LOG), "b" ((uint32_t) str), "c" (len): "memory"
   );
   return result;
+}
+uint32_t read_char_deadline(uint32_t esc_wait, uint64_t deadline)
+{
+  pflush();
+  return read_key(esc_wait, deadline);
 }

@@ -10,7 +10,7 @@ struct init_entry {
 };
 
 static struct init_entry init_entries[] = {
-  {"/bin/depsh", 0, true},
+  {"/bin/term", 0, true},
 };
 
 static uint32_t entry_cnt;

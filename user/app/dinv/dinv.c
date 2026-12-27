@@ -753,7 +753,7 @@ void main(int argc, char **argv)
 
   set_scrollback(false);
   while (running){ 
-    uint32_t comp = read_char();
+    uint32_t comp = read_char(125);
     if (comp == SENTINEL){
       uint64_t n;
       get_ticks(&n);

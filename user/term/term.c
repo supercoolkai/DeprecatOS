@@ -3,6 +3,7 @@
 #include "ansi/ansi.h"
 #include "isalpha/isalpha.h"
 #include "ulib/malloc/malloc.h"
+#include "ulib/print/print.h"
 #include "colors/colors.h"
 #include "sys/syscall.h"
 #include "userland/syscall/syscallController.h"
@@ -11,8 +12,6 @@
 #include "errors.h"
 #include "mem/mem.h"
 #include <stdbool.h>
-
-#define FOREVER_SLEEP_TICK (uint64_t) -1
 
 extern uint8_t font8x16[];
 
@@ -53,7 +52,6 @@ static void parse_byte(uint8_t b);
 static void paint(void);
 static void scrollback(int delta);
 static void key_event_to_bytes(KeyEvent *e, uint8_t *dest, uint32_t *len_out);
-static uint32_t uint32_to_digits(uint32_t n, uint8_t *out);
 static void send_rowcol_dims(bool is_dims);
 
 static bool setup(void)
@@ -545,25 +543,6 @@ static void key_event_to_bytes(KeyEvent *e, uint8_t *dest, uint32_t *len_out)
   if (((e->mod_flags & MOD_RCTRL) || (e->mod_flags & MOD_LCTRL)) && isalpha(e->c)){
     dest[0] &= CTRL_MODIFY_MASK;
   }
-}
-
-static uint32_t uint32_to_digits(uint32_t n, uint8_t *out)
-{
-  uint32_t cnt = 0;
-  uint32_t curr = n;
-  uint8_t tmp[11];
-
-  do {
-    tmp[cnt] = '0' + curr % 10;
-    curr /= 10;
-    cnt++;
-  } while (curr > 0);
-
-  for (uint32_t i = cnt; i > 0; i--) {
-    out[cnt - i] = tmp[i-1];
-  }
-
-  return cnt;
 }
 
 static void send_rowcol_dims(bool is_dims)

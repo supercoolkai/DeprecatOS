@@ -4,6 +4,8 @@
 #include "memory/boundaries/boundaries.h"
 #include <stdint.h>
 
+#define FOREVER_SLEEP_TICK (uint64_t) -1
+
 // fd stuff
 #define FD_IN 0
 #define FD_OUT 1
@@ -12,7 +14,7 @@ uint32_t write_char(char c);
 uint32_t write_string(char *c);
 uint32_t get_ticks(uint64_t *tick_out);
 uint32_t exit_curr(void);
-uint32_t read_char(void);
+uint32_t read_char(uint32_t esc_wait);
 uint32_t yield(void);
 uint32_t write_char_color(char c, unsigned char color);
 uint32_t write_string_color(char *c, unsigned char color);
@@ -66,6 +68,7 @@ uint32_t create_key_event(uint32_t *fd_out);
 uint32_t create_log_reader(uint32_t *fd_out);
 uint32_t select(uint32_t *r_bitmap, uint32_t *w_bitmap, uint64_t *deadline);
 uint32_t write_log(const char *str, uint32_t len);
+uint32_t read_char_deadline(uint32_t esc_wait, uint64_t deadline);
 
 
 #endif
