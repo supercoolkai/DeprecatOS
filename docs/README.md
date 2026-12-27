@@ -55,4 +55,3 @@ all `#define` macros across the whole tree are in [definedTerms.md](definedTerms
 - [etc/kernel/hexPrinter.md](etc/kernel/hexPrinter.md) — hex printing to framebuffer and serial
 - [etc/kernel/portio.md](etc/kernel/portio.md) — `inb` / `outb` style port IO wrappers
 - [etc/lib/README.md](etc/lib/README.md) — shared kernel + userland libraries, signatures and one-liners
-- [etc/lib/ringBuffer.md](etc/lib/ringBuffer.md) — the 256-byte ring buffer

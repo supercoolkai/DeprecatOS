@@ -17,35 +17,63 @@ All `#define` macros are shown in `docs/definedTerms.md`
 - memory map parsing (bootloader)
 - PAE support
 - Clear memory boundaries
+- NX and write protect
+- user stack/heap growth upon page fault
 
 ### processes & userland
 - ring 3 userland with TSS setup
-- round-robin scheduler with a pqueue
+- round-robin scheduler with a process queue
 - syscall interface
 - Processes with their own memory tree
+- fork / exec / wait
+- ELF loader (runs programs from disk, with argv)
+- init process (respawns the terminal if it dies)
+- sleeping/waking processes, with optional deadlines
+- fd table per process
+- channels (basically pipes)
+- select with a timeout
+- userland malloc/free
 
 ### filesystem
 - RW ext2 support
 - Mountable filesystems
 - Automatic skeleton creation (auto-creates necessary dirs)
+- Automatic program installation from the ISO upon boot
+- hard links and symlinks
+- sparse file reading
 
 ### drivers
 - ATA disk driver (PIO for now, DMA soon trust me)
-- framebuffer text output (8x16 font)
+- framebuffer driver (kernel text output w/ 8x16 font, can also be mapped into a process)
 - PIT timer (ticks)
+- RTC (real date/time)
 - PS/2 keyboard driver
+- PCI scan (to find the ATA ports)
+- MBR partition reader
 - serial port driver
 
 ### interrupts
 - IDT management 
 
+### screen & input
+- processes can hold the screen and draw their own pixels
+- screen switching with Ctrl+Shift+Right (forced if the holder times out)
+- keyboard events through an fd, with modifiers
+
+### terminal
+- userland terminal which draws its own text
+- ANSI colors and escape codes
+- scrollback
+
 ### shell
-- standalone shell with crt0 and syscall stubs (for full command list see docs/userland/user/app/depsh.md)
+- standalone shell with crt0 and syscall stubs, runs inside the terminal (for full command list see docs/userland/user/app/depsh.md)
+
+### apps
+- dinv, a modal text editor (see docs/userland/user/app/dinv.md)
 
 ### util (see docs/etc/kernel/README.md and docs/etc/lib/README.md)
-- ring buffer
 - hex printer
-- kprintf
+- kprintf (goes into a log ring which programs can read through an fd)
 
 ## **warnings:**
 the *cat/ls/cd* shell command may throw off the timer by a few milliseconds.
