@@ -199,6 +199,11 @@ write_cr3:
 .global enter_proc
 enter_proc:
   movl 4(%esp), %esp
+  movw $USER_DATA_SEGMENT_SEL, %ax
+  movw %ax, %ds
+  movw %ax, %es
+  movw %ax, %fs
+  movw %ax, %gs
   popa
   addl $FILLER_SIZE, %esp # Yea exceptions get the filler removal too
   iret
