@@ -3,7 +3,6 @@
 #include "portio/portio.h"
 #include "drivers/serial/serialController.h"
 #include "drivers/fb/fbController.h"
-#include "rb/ringBuffer.h"
 #include "idt/idtController.h"
 #include "keys/ctrlkeys.h"
 #include "keys/input.h"
@@ -15,13 +14,6 @@ bool keys_down[KEY_COUNT] = {false};
 bool capslock = false;
 bool scrollock = false;
 bool numlock = false;
-
-ringBuffer g_rb;
-
-void keyboard_init(void)
-{
-  rb_init(&g_rb);
-}
 
 KeyCode scancode_to_keycode(unsigned char scancode)
 {
@@ -252,71 +244,6 @@ char keycode_to_char(KeyCode key)
     }
 }
 
-KeyCode char_to_keycode(char c)
-{
-    switch (c) {
-        case 'a': case 'A': return KEY_A;
-        case 'b': case 'B': return KEY_B;
-        case 'c': case 'C': return KEY_C;
-        case 'd': case 'D': return KEY_D;
-        case 'e': case 'E': return KEY_E;
-        case 'f': case 'F': return KEY_F;
-        case 'g': case 'G': return KEY_G;
-        case 'h': case 'H': return KEY_H;
-        case 'i': case 'I': return KEY_I;
-        case 'j': case 'J': return KEY_J;
-        case 'k': case 'K': return KEY_K;
-        case 'l': case 'L': return KEY_L;
-        case 'm': case 'M': return KEY_M;
-        case 'n': case 'N': return KEY_N;
-        case 'o': case 'O': return KEY_O;
-        case 'p': case 'P': return KEY_P;
-        case 'q': case 'Q': return KEY_Q;
-        case 'r': case 'R': return KEY_R;
-        case 's': case 'S': return KEY_S;
-        case 't': case 'T': return KEY_T;
-        case 'u': case 'U': return KEY_U;
-        case 'v': case 'V': return KEY_V;
-        case 'w': case 'W': return KEY_W;
-        case 'x': case 'X': return KEY_X;
-        case 'y': case 'Y': return KEY_Y;
-        case 'z': case 'Z': return KEY_Z;
-
-        case '1': case '!': return KEY_1;
-        case '2': case '@': return KEY_2;
-        case '3': case '#': return KEY_3;
-        case '4': case '$': return KEY_4;
-        case '5': case '%': return KEY_5;
-        case '6': case '^': return KEY_6;
-        case '7': case '&': return KEY_7;
-        case '8': case '*': return KEY_8;
-        case '9': case '(': return KEY_9;
-        case '0': case ')': return KEY_0;
-
-        case '-': case '_': return KEY_MINUS;
-        case '=': case '+': return KEY_EQUALS;
-
-        case '[': case '{': return KEY_LBRACKET;
-        case ']': case '}': return KEY_RBRACKET;
-
-        case ';': case ':': return KEY_SEMICOLON;
-        case '\'': case '"': return KEY_APOSTROPHE;
-        case '`': case '~': return KEY_GRAVE;
-        case '\\': case '|': return KEY_BACKSLASH;
-
-        case ',': case '<': return KEY_COMMA;
-        case '.': case '>': return KEY_PERIOD;
-        case '/': case '?': return KEY_SLASH;
-
-        case ' ':  return KEY_SPACE;
-        case '\t': return KEY_TAB;
-        case '\n': return KEY_ENTER;
-
-        default:
-            return KEY_NONE;
-    }
-}
-
 unsigned char get_scancode()
 {
   unsigned char inputdata = inb(0x60);
@@ -413,32 +340,5 @@ void keyboard_handler()
     kq_push(event);
     wake(kq_get_addr());
     selwake();
-    return;
-  }
-
-  if (!released && (key == KEY_UP || key == KEY_DOWN) && (keys_down[KEY_LSHIFT] || keys_down[KEY_RSHIFT])){
-    fb_scrollback(key == KEY_UP ? 1 : -1);
-    return;
-  }
-  if (!released && (key == KEY_PGUP || key == KEY_PGDN)){
-    uint32_t r;
-    uint32_t c;
-
-    fb_get_screen_dims(&r, &c);
-    fb_scrollback(key == KEY_PGUP ? (int) r - 1 : -((int) r - 1));
-  }
-
-  char c = keycode_to_char(key);
-  if (!released && c != '\0') {
-    rb_push(&g_rb, c);
   }
 }
-
-bool is_key_held(unsigned char key)
-{
-  KeyCode kcode = char_to_keycode(key);
-
-  return keys_down[kcode];
-}
-
-

@@ -68,10 +68,6 @@ void mainInitScript(MBIInfo *info)
   heap_init();
   kprintf(ANSI_WHITE "[ " ANSI_RESET ANSI_GREEN "OK" ANSI_RESET ANSI_WHITE " ]\n");
 
-  kprintf(ANSI_GREEN "* " ANSI_RESET ANSI_WHITE "Initializing the keyboard...                ");
-  keyboard_init();
-  kprintf(ANSI_WHITE "[ " ANSI_RESET ANSI_GREEN "OK" ANSI_RESET ANSI_WHITE " ]\n");
-
   fb_init(info);
   kprintf_init();
 

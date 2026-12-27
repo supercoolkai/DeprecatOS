@@ -9,8 +9,6 @@
 #define TIME_BUSY_KICK_THRESHOLD 30000
 #define PROC_FB_START 0x70000000
 
-#define HISTORY_LINES 256
-
 typedef struct {
   unsigned char c;
   unsigned char color;
@@ -33,8 +31,6 @@ typedef struct screen_hold_req {
 
 void fb_init(MBIInfo *info);
 void fb_draw_char_upd(unsigned char c, unsigned char color);
-void fb_get_screen_dims(uint32_t *rows_out, uint32_t *cols_out);
-void fb_scrollback(int delta);
 void map_fb_pages(uint32_t tree_addr);
 void unmap_fb_pages(uint32_t tree_addr);
 bool fb_get_mem_info(uint32_t *width_out, uint32_t *height_out, uint32_t *pitch_out, uint32_t *sub_page_off_out);

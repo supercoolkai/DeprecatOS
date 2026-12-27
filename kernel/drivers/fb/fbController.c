@@ -26,16 +26,11 @@ static uint32_t width;
 static uint32_t height;
 
 static FBChar *shadow;
-static FBChar *history;
-static int head;
-static int count;
-static int view_offset;
 
 static uint32_t phys_start;
 static uint32_t size;
 static uint32_t sub_page_off;
 
-static bool scrollback_on;
 static bool graphics_mode_on;
 
 static screen_hold_req *req_head;
@@ -129,11 +124,6 @@ void fb_init(MBIInfo *info)
   cursor_row = 0;
 
   shadow = kmalloc(rows * cols * sizeof(FBChar));
-  history = kmalloc(HISTORY_LINES * cols * sizeof(FBChar));
-  head = 0;
-  count = 0;
-  view_offset = 0;
-  scrollback_on = true;
 
   FBChar blank;
   blank.c = ' ';
@@ -244,11 +234,6 @@ static void del_cursor(void)
 
 static void scroll(void)
 {
-  memcpy(&history[head*cols], &shadow[0 * cols], cols * sizeof(FBChar));
-  head = (head + 1) % HISTORY_LINES;
-  if (count < HISTORY_LINES)
-    count++;
-
   for (int r = 1; r < rows; r++) {
     for (int c = 0; c < cols; c++){
       FBChar curr = shadow[r * cols + c];
@@ -274,22 +259,6 @@ static void scroll(void)
   snap_to_live();
 }
 
-static void view_repaint(void)
-{
-  for (int r = 0; r < rows; r++){
-    int logical = count + r - view_offset;
-
-    FBChar *src;
-    if (logical < count)
-      src = &history[((head - count + logical + HISTORY_LINES) % HISTORY_LINES) * cols];
-    else
-      src = &shadow[(logical - count) * cols];
-
-    for (int c = 0; c < cols; c++)
-      blit_glyph(r, c, src[c].c, src[c].color);
-  }
-}
-
 static void snap_to_live(void)
 {
   for (int r = 0; r < rows; r++){
@@ -299,23 +268,6 @@ static void snap_to_live(void)
     }
   }
   draw_cursor();
-}
-
-void fb_scrollback(int delta)
-{
-  if (!scrollback_on)
-    return;
-  int off = view_offset + delta;
-
-  if (off > count) off = count;
-  if (off < 0) off = 0;
-  if (off == view_offset) return;
-  view_offset = off;
-  if (view_offset == 0) {
-    snap_to_live();
-    return;
-  }
-  view_repaint();
 }
 
 static void upd_row(void)
@@ -342,10 +294,6 @@ static void upd_col(void)
 
 void fb_draw_char_upd(unsigned char c, unsigned char color)
 {
-  if (view_offset) {
-    view_offset = 0;
-    snap_to_live();
-  }
   if (c != '\b' && c != '\n'){
     draw_char(c, color);
     upd_col();
@@ -367,12 +315,6 @@ void fb_draw_char_upd(unsigned char c, unsigned char color)
   draw_cursor();
 }
 
-void fb_get_screen_dims(uint32_t *rows_out, uint32_t *cols_out)
-{
-  *cols_out = cols;
-  *rows_out = rows;
-}
-
 bool fb_get_mem_info(uint32_t *width_out, uint32_t *height_out, uint32_t *pitch_out, uint32_t *sub_page_off_out)
 {
   if (!width || !height || !pitch)
@@ -391,21 +333,7 @@ void fb_set_graphics_mode(bool b)
 
     memset((uint8_t *) base, 0, pitch * height);
 
-    for (int r = 0; r < rows; r++){
-      int logical = count + r - view_offset;
-
-      FBChar *src;
-      if (logical < count)
-        src = &history[((head - count + logical + HISTORY_LINES) % HISTORY_LINES) * cols];
-      else
-        src = &shadow[(logical - count) * cols];
-
-      for (int c = 0; c < cols; c++)
-        blit_glyph(r, c, src[c].c, src[c].color);
-    }
-
-    if (view_offset == 0)
-      draw_cursor();
+    snap_to_live();
 
     return;
   }

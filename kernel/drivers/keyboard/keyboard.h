@@ -115,16 +115,13 @@ typedef enum {
     KEY_COUNT
 } KeyCode;
 
-void keyboard_init(void);
 KeyCode scancode_to_keycode(unsigned char scancode);
 KeyCode extended_scancode_to_keycode(unsigned char scancode);
 char keycode_to_char(KeyCode key);
-KeyCode char_to_keycode(char c);
 
 unsigned char get_scancode();
 unsigned char strip_key(unsigned char key);
 void keyboard_handler();
 void keyboard_irq_handler();
-bool is_key_held(unsigned char key);
 
 #endif
