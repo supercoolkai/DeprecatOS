@@ -96,11 +96,20 @@ hang:
     hlt
     jmp hang
 
+.macro load_ds_es
+  cld
+  movw $USER_DATA_SEGMENT_SEL, %ax
+  movw %ax, %ds
+  movw %ax, %es
+.endm
+
+
 .global irq0_stub
 irq0_stub:
     push $RANDOM_FILLER # so that exceptions look the same
     push $RANDOM_FILLER
     pusha
+    load_ds_es
     push %esp
     call timer_irq_handler
     movl %eax, %esp
@@ -114,6 +123,7 @@ irq1_stub:
     push $RANDOM_FILLER # so that exceptions look the same
     push $RANDOM_FILLER
     pusha
+    load_ds_es
     call keyboard_irq_handler
     call wake_log_readers
     popa
@@ -125,6 +135,7 @@ syscall_stub:
     push $RANDOM_FILLER # so that exceptions look the same
     push $RANDOM_FILLER
     pusha
+    load_ds_es
     push %esp
     call syscall_handler
     movl %eax, %esp
@@ -145,6 +156,7 @@ exc\n:
   push $0
   push $\n
   pusha
+  load_ds_es
   push %esp
   call exception_handler
   movl %eax, %esp
@@ -159,6 +171,7 @@ exc\n:
 exc\n:
   push $\n
   pusha
+  load_ds_es
   push %esp
   call exception_handler
   movl %eax, %esp
