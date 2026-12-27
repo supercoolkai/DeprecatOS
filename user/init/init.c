@@ -1,5 +1,7 @@
 #include "sys/syscall.h"
 #include "colors/colors.h"
+#include "ansi/ansi.h"
+#include "strlen/strlen.h"
 #include "errors.h"
 #include <stdbool.h>
 
@@ -26,7 +28,8 @@ int main(int argc, char **argv)
         uint32_t new_pid = fork();
         if (new_pid == SYSCALL_ERROR) {
           clear_screen();
-          write_string_color("regenerating a dead init process unexpectedly failed", YELLOW);
+          const char *err_msg = ANSI_YELLOW "regenerating a dead init process unexpectedly failed (fork)" ANSI_RESET;
+          write_log(err_msg, strlen(err_msg));
           halt();
         }
 
@@ -34,7 +37,8 @@ int main(int argc, char **argv)
           char *args[] = {(char *) init_entries[i].path};
           exec(init_entries[i].path, args, 1);
           clear_screen();
-          write_string_color("regenerating a dead init process unexpectedly failed", YELLOW);
+          const char *err_msg = ANSI_YELLOW "regenerating a dead init process unexpectedly failed (exec)" ANSI_RESET;
+          write_log(err_msg, strlen(err_msg));
           halt();
         }
 

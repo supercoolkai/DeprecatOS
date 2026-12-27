@@ -12,6 +12,9 @@
 #define BUF_CAP 512
 #define HISTORY_CAP 32
 
+#define ASCII_PRINTABLE_RANGE_LO 0x20
+#define ASCII_PRINTABLE_RANGE_HI 0x7E
+
 #define FALLBACK_PATH_STEM "/bin/"
 
 #define ARGC_CAP 256
@@ -205,7 +208,7 @@ void read_line(char *buf)
       continue;
     }
 
-    if (max_len < BUF_CAP - 1){
+    if (max_len < BUF_CAP - 1 && c >= ASCII_PRINTABLE_RANGE_LO && c <= ASCII_PRINTABLE_RANGE_HI){
       for (uint32_t i = max_len; i > cur; i --)
         buf[i] = buf[i-1];
       buf[cur] = c;

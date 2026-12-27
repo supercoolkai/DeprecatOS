@@ -536,6 +536,8 @@ static void handle_command(unsigned char c)
     return;
   }
 
+  if (c < 0x20) return;
+
   if (cmd_len < sizeof(cmd_buf) - 1){
     cmd_buf[cmd_len++] = c;
     replacement_status = DMG_CMD;
@@ -562,6 +564,8 @@ static void handle_insert(unsigned char c)
     }
     return;
   }
+  if (c < 0x20 && c != '\n' && c != '\t') return;
+
   if (gap_start == gap_end) return;
 
   replacement_status = (c == '\n') ? DMG_BELOW : DMG_TAIL;
@@ -753,7 +757,10 @@ void main(int argc, char **argv)
 
   set_scrollback(false);
   while (running){ 
-    uint32_t comp = read_char(125);
+    uint64_t deadline = FOREVER_SLEEP_TICK;
+    if (complaining)
+      deadline = complaint_expiry;
+    uint32_t comp = read_char_deadline(125, deadline);
     if (comp == SENTINEL){
       uint64_t n;
       get_ticks(&n);
