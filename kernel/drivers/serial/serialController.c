@@ -52,10 +52,3 @@ void serial_write_char(char c)
   outb(COM1 + 0, (uint8_t)c);
 }
 
-void serial_write_string(const char *str)
-{
-  while(*str){
-    serial_write_char(*str);
-    str++;
-  }
-}

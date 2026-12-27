@@ -367,19 +367,6 @@ void fb_draw_char_upd(unsigned char c, unsigned char color)
   draw_cursor();
 }
 
-void fb_draw_string(const char *str, unsigned char color)
-{
-  for(int i = 0; i >= 0; i++) {
-    unsigned char c = str[i];
-
-    if(c == '\0') {
-      return;
-    }
-
-    fb_draw_char_upd(c, color);
-  }
-}
-
 void fb_get_screen_dims(uint32_t *rows_out, uint32_t *cols_out)
 {
   *cols_out = cols;

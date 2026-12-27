@@ -3,7 +3,6 @@
 #include <stdint.h>
 #include "colors/colors.h"
 #include "drivers/fb/fbController.h"
-#include "drivers/serial/serialController.h"
 #include "idt/idtController.h"
 #include "hex/hexPrinter.h"
 #include "memory/paging/paging.h"
@@ -118,9 +117,11 @@ void exceptions_init(void)
 
 void panic(char *msg) {
   fb_set_graphics_mode(false);
-
-  fb_draw_char_upd('\n', RED);
-  fb_draw_string(msg, RED);
+  
+  kprintf(ANSI_RED);
+  kprintf_len("\n", 1);
+  kprintf((const char *) msg);
+  kprintf(ANSI_RESET);
 
   for (;;) __asm__ volatile ("hlt");
 }
@@ -135,9 +136,10 @@ uint32_t exception_handler(uint32_t esp)
 
   if(!(vector == PAGE_FAULT_VECTOR && cr2 >= KERNEL_END) && !(frame[FRAME_CS_INDEX_EXCEPTION] & 3)) {
     fb_set_graphics_mode(false);
-
-    serial_write_string(exc_names[vector]);
-    fb_draw_string(exc_names[vector], RED);
+    
+    kprintf(ANSI_RED);
+    kprintf(exc_names[vector]);
+    kprintf(ANSI_RESET);
 
     kprintf(ANSI_RED ", ERROR CODE: " ANSI_RESET);
 
@@ -207,10 +209,11 @@ uint32_t exception_handler(uint32_t esp)
         }
       }
     }
+    
+    kprintf(ANSI_YELLOW);
+    kprintf(exc_names[vector]);
+    kprintf(ANSI_RESET);
   
-    serial_write_string(exc_names[vector]);
-    fb_draw_string(exc_names[vector], YELLOW);
-
     kprintf(ANSI_YELLOW "\nERROR CODE: " ANSI_RESET);
 
     print_hex(error_code, YELLOW);

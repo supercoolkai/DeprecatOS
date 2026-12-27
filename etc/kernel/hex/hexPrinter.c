@@ -1,16 +1,17 @@
 #include "hex/hexPrinter.h"
 #include <stdint.h>
-#include "drivers/fb/fbController.h"
-#include "drivers/serial/serialController.h"
+#include "ansi/ansi.h"
+#include "kprintf/kprintf.h"
 
 
 void print_hex(uint32_t v, unsigned char clr)
 {
+  kprintf(get_fb_color_ansi(clr));
   for (int i=7; i >= 0; i--) {
     uint8_t nib = (v >> (i*4)) & 0xF; 
     char c = "0123456789ABCDEF"[nib];
    
-    serial_write_char(c);
-    fb_draw_char_upd(c, clr);
+    kprintf_len((const char *)&c , 1);
   }
+  kprintf(ANSI_RESET);
 }

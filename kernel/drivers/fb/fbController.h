@@ -33,7 +33,6 @@ typedef struct screen_hold_req {
 
 void fb_init(MBIInfo *info);
 void fb_draw_char_upd(unsigned char c, unsigned char color);
-void fb_draw_string(const char *str, unsigned char color);
 void fb_get_screen_dims(uint32_t *rows_out, uint32_t *cols_out);
 void fb_scrollback(int delta);
 void map_fb_pages(uint32_t tree_addr);
