@@ -5,6 +5,7 @@
 #include <stdbool.h>
 #include "memory/boundaries/boundaries.h"
 #include "process/fd/fd.h"
+#include "memory/share/share.h"
 
 #define PQUEUE_SIZE_ELEMENTS 256
 
@@ -30,6 +31,7 @@ typedef struct Process{
   bool owes_unmap;
 
   proc_fd fds[MAX_FDS];
+  sharedMapping mappings[MAX_MAPPINGS];
 
   uint32_t bytes_transferred;
 } Process;

@@ -46,6 +46,9 @@ void scheduler_init(void)
   for (uint32_t i = 0; i < MAX_FDS; i++) {
     p->fds[i] = (proc_fd) {NULL, FILE_EMPTY};
   }
+  for (uint32_t i = 0; i < MAX_MAPPINGS; i++) {
+    p->mappings[i] = (sharedMapping) {NULL, 0};
+  }
 }
 
 uint32_t schedule(uint32_t esp)
@@ -102,6 +105,9 @@ static Process *create_proc_no_forgery(void)
   
   for (uint32_t i = 0; i <MAX_FDS; i++) {
     p->fds[i] = (proc_fd) {NULL, FILE_EMPTY};
+  }
+  for (uint32_t i = 0; i < MAX_MAPPINGS; i++) {
+    p->mappings[i] = (sharedMapping) {NULL, 0};
   }
 
   return p;
@@ -547,6 +553,11 @@ bool set_process_unmap_debt(uint32_t pid, bool new_status)
 proc_fd *get_current_fds(void)
 {
   return current->fds;
+}
+
+sharedMapping *get_current_mappings(void)
+{
+  return current->mappings;
 }
 
 uint32_t get_current_bytes_transferred(void)

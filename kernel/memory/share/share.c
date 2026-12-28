@@ -2,6 +2,9 @@
 #include "memory/heap/kernelHeap.h"
 #include "memory/paging/paging.h"
 #include "memory/frameAlloc/frameAllocator.h"
+#include "userland/userland.h"
+#include "drivers/fb/fbController.h"
+#include "errors.h"
 #include <stddef.h>
 
 #define MAX_SHARED_SIZE 0x4000000
@@ -135,4 +138,92 @@ bool release_all_shared_regions_as_creator(uint32_t pid)
   }
 
   return released_a_page;
+}
+
+static uint32_t find_free_region(sharedMapping *mappings, uint32_t p_sz)
+{
+  uint32_t addr = CODE_TOP;
+  while(addr + p_sz * PAGE_SIZE <= PROC_FB_START) {
+    bool success = true;
+    for (uint32_t i = 0; i < MAX_MAPPINGS; i++) {
+      if (!mappings[i].region)
+        continue;
+
+      if (mappings[i].addr < addr || mappings[i].addr >= addr + p_sz * PAGE_SIZE)
+        continue;
+
+      addr = mappings[i].addr + mappings[i].region->sz_p * PAGE_SIZE;
+      success = false;
+      break;
+    }
+
+    if (success) 
+      return addr;
+  }
+
+  return GENERAL_ERROR;
+}
+
+uint32_t map_shared_region(sharedMapping *mappings, sharedRegion *region)
+{
+  if (region->sz_p == 0)
+    return GENERAL_ERROR;
+
+  uint32_t map_n = 0xFFFFFFFF;
+  for (int i = 0; i < MAX_MAPPINGS; i++) {
+    if (!mappings[i].region && mappings[i].addr == 0){
+      map_n = i;
+      break;
+    }
+  }
+
+  if (map_n == 0xFFFFFFFF)
+    return GENERAL_ERROR;
+
+  uint32_t addr = find_free_region(mappings, region->sz_p);
+  if (addr == GENERAL_ERROR)
+    return GENERAL_ERROR;
+
+  mappings[map_n].region = region;
+  mappings[map_n].addr = addr;
+
+  inc_shared_region_user_cnt(region);
+
+  return addr;
+}
+
+bool unmap_shared_region(sharedMapping *mappings, uint32_t tree_addr, uint32_t addr)
+{
+  uint32_t map_n = 0xFFFFFFFF;
+  for (int i= 0; i < MAX_MAPPINGS; i++) {
+    if (mappings[i].region && mappings[i].addr == addr){
+      map_n = i;
+      break;
+    }
+  }
+  if (map_n == 0xFFFFFFFF)
+    return true;
+
+  for (uint32_t a = addr; a < addr + mappings[map_n].region->sz_p* PAGE_SIZE; a += PAGE_SIZE) {
+    unmap_kernel_page(tree_addr, a);
+  }
+
+  sharedRegion *region = mappings[map_n].region;
+  mappings[map_n].region = NULL;
+  mappings[map_n].addr = 0;
+
+  return dec_shared_region_user_cnt(region);
+}
+
+void unmap_all_shared_regions(sharedMapping *mappings)
+{
+  for (int i = 0; i < MAX_MAPPINGS; i ++) {
+    if (!mappings[i].region && mappings[i].addr == 0)
+      continue;
+
+    dec_shared_region_user_cnt(mappings[i].region);
+    
+    mappings[i].region = NULL;
+    mappings[i].addr = 0;
+  }
 }
