@@ -64,6 +64,7 @@
 #define SYS_CREATE_LOG_READER 56
 #define SYS_SELECT 57
 #define SYS_WRITE_LOG 58
+#define SYS_CREATE_MOUSE_EVENT 59
 
 uint32_t write_char(char c)
 {
@@ -699,4 +700,15 @@ uint32_t read_char_deadline(uint32_t esc_wait, uint64_t deadline)
 {
   pflush();
   return read_key(esc_wait, deadline);
+}
+
+uint32_t create_mouse_event(uint32_t *fd_out)
+{
+  uint32_t result;
+  __asm__ volatile (
+    "int $0x80"
+    : "=a" (result)
+    : "a" (SYS_CREATE_MOUSE_EVENT), "b" ((uint32_t) fd_out): "memory"
+  );
+  return result;
 }

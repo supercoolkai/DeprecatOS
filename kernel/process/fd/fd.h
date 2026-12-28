@@ -9,6 +9,7 @@
 #define FILE_NO_SLEEP (1 << 3)
 #define FILE_KEY_EVENT (1 << 4)
 #define FILE_LOG_READER (1 << 5)
+#define FILE_MOUSE_EVENT (1 << 6)
 
 #define MAX_FDS 20
 

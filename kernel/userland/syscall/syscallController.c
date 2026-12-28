@@ -19,6 +19,7 @@
 #include "process/channel/channel.h"
 #include "process/fd/fd.h"
 #include "drivers/keyboard/eventQueue/eventQueue.h"
+#include "drivers/mouse/eventQueue/eventQueue.h"
 
 extern void syscall_stub(void);
 
@@ -1120,6 +1121,29 @@ static uint32_t sys_read_fd_chunk(uint32_t *frame)
       frame[7] = events;
       return (uint32_t) frame;
     }
+    if (fds[fd_n].flags & FILE_MOUSE_EVENT) {
+      uint32_t events = len / sizeof(MouseEvent);
+      if (!events){
+        frame[7] = SYSCALL_ERROR;
+        return (uint32_t) frame;
+      }
+
+      uint32_t curr_pid = get_current_pid();
+      screen_holder *holder = fb_get_holder();
+      uint32_t holder_pid = holder->pid;
+
+      if (holder_pid != curr_pid || !(events = mq_take((MouseEvent *) buf, events))) {
+        if (fds[fd_n].flags & FILE_NO_SLEEP) {
+          frame[7] = NOTHING_READ;
+          return (uint32_t) frame;
+        }
+
+        return retry_syscall((Channel *) mq_get_addr(), frame, frame[7]);
+      }
+
+      frame[7] = events;
+      return (uint32_t) frame;
+    }
     if (fds[fd_n].flags & FILE_LOG_READER) 
     {
       logReader *lr = fds[fd_n].ptr;
@@ -1361,6 +1385,10 @@ static uint32_t sys_select(uint32_t *frame)
         logReader *lr = fds[fd_n].ptr;
         ready = kprintbuf_has_unread(lr->read_idx);
       }
+      else if (fds[fd_n].flags & FILE_MOUSE_EVENT) {
+        screen_holder *holder = fb_get_holder();
+        ready = holder && holder->pid == get_current_pid() && !mq_is_empty();
+      }
 
       if (ready) {
         new_r_bitmap |= (1 << b);
@@ -1411,6 +1439,33 @@ static uint32_t sys_write_log(uint32_t *frame)
   }
 
   kprintf_len(str, len);
+  frame[7] = 0;
+  return (uint32_t) frame;
+}
+
+static uint32_t sys_create_mouse_event(uint32_t *frame)
+{
+  uint32_t *fd_out = (uint32_t *) frame[4];
+  struct region_row *rows = get_current_rows();
+
+  if (!check_in_bounds(rows, (uint32_t) fd_out, sizeof(uint32_t))) {
+    frame[7] = SYSCALL_ERROR;
+    return (uint32_t) frame;
+  }
+  
+  proc_fd *fds = get_current_fds();
+
+  uint32_t fd_n = find_free_fd(fds);
+  if (fd_n == GENERAL_ERROR){
+    frame[7] = SYSCALL_ERROR;
+    return (uint32_t) frame;
+  }
+  
+  fds[fd_n].flags = FILE_MOUSE_EVENT;
+  fds[fd_n].ptr = NULL;
+
+  *fd_out = fd_n;
+
   frame[7] = 0;
   return (uint32_t) frame;
 }
@@ -1474,6 +1529,7 @@ static uint32_t (*syscall_table[])(uint32_t *) = {
   sys_create_log_reader,
   sys_select,
   sys_write_log,
+  sys_create_mouse_event,
 };
 
 void syscall_init(void)
