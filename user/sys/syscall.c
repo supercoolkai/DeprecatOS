@@ -65,6 +65,10 @@
 #define SYS_SELECT 57
 #define SYS_WRITE_LOG 58
 #define SYS_CREATE_MOUSE_EVENT 59
+#define SYS_CREATE_SHARED_REGION 60
+#define SYS_MAP_SHARED_REGION 61
+#define SYS_UNMAP_SHARED_REGION 62
+#define SYS_RELEASE_SHARED_REGION 63
 
 uint32_t write_char(char c)
 {
@@ -709,6 +713,50 @@ uint32_t create_mouse_event(uint32_t *fd_out)
     "int $0x80"
     : "=a" (result)
     : "a" (SYS_CREATE_MOUSE_EVENT), "b" ((uint32_t) fd_out): "memory"
+  );
+  return result;
+}
+
+uint32_t create_shared_region(uint32_t sz)
+{
+  uint32_t result;
+  __asm__ volatile (
+    "int $0x80"
+    : "=a" (result)
+    : "a" (SYS_CREATE_SHARED_REGION), "b" (sz)
+  );
+  return result;
+}
+
+uint32_t map_shared_region(uint32_t id, uint32_t *sz_out)
+{
+  uint32_t result;
+  __asm__ volatile (
+    "int $0x80"
+    : "=a" (result)
+    : "a" (SYS_MAP_SHARED_REGION), "b" (id), "c" ((uint32_t) sz_out): "memory"
+  );
+  return result;
+}
+
+uint32_t unmap_shared_region(uint32_t addr)
+{
+  uint32_t result;
+  __asm__ volatile (
+    "int $0x80"
+    : "=a" (result)
+    : "a" (SYS_UNMAP_SHARED_REGION), "b" (addr)
+  );
+  return result;
+}
+
+uint32_t release_shared_region(uint32_t id)
+{
+  uint32_t result;
+  __asm__ volatile (
+    "int $0x80"
+    : "=a" (result)
+    : "a" (SYS_RELEASE_SHARED_REGION), "b" (id)
   );
   return result;
 }

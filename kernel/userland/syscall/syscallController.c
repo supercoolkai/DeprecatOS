@@ -20,6 +20,7 @@
 #include "process/fd/fd.h"
 #include "drivers/keyboard/eventQueue/eventQueue.h"
 #include "drivers/mouse/eventQueue/eventQueue.h"
+#include "memory/share/share.h"
 
 extern void syscall_stub(void);
 
@@ -1470,6 +1471,68 @@ static uint32_t sys_create_mouse_event(uint32_t *frame)
   return (uint32_t) frame;
 }
 
+static uint32_t sys_create_shared_region(uint32_t *frame)
+{
+  uint32_t sz = frame[4];
+  
+  sharedRegion *region = make_shared_region(sz, get_current_pid());
+  if (!region){
+    frame[7] = SYSCALL_ERROR;
+    return (uint32_t) frame;
+  }
+  frame[7] = region->id;
+  return (uint32_t) frame;
+}
+
+static uint32_t sys_map_shared_region(uint32_t *frame)
+{
+  uint32_t id = frame[4];
+  uint32_t *sz_out = (uint32_t *) frame[6];
+  struct region_row *rows = get_current_rows();
+  if (!check_in_bounds(rows, (uint32_t) sz_out, sizeof(uint32_t))) {
+    frame[7] = SYSCALL_ERROR;
+    return (uint32_t) frame;
+  }
+
+  sharedRegion *region = find_shared_region(id);
+  if (!region){
+    frame[7] = SYSCALL_ERROR;
+    return (uint32_t) frame;
+  }
+  
+  uint32_t addr;
+  if ((addr = map_shared_region(get_current_mappings(), region)) == GENERAL_ERROR){
+    frame[7] = SYSCALL_ERROR;
+    return (uint32_t) frame;
+  }
+
+  *sz_out = region->sz_p * PAGE_SIZE;
+
+  frame[7] = addr;
+  return (uint32_t) frame;
+}
+
+static uint32_t sys_unmap_shared_region(uint32_t *frame)
+{
+  uint32_t addr = frame[4];
+
+  unmap_shared_region(get_current_mappings(), get_current_tree(), addr);
+
+  frame[7] = 0;
+  return (uint32_t) frame;
+}
+
+static uint32_t sys_release_shared_region(uint32_t *frame)
+{
+  uint32_t id = frame[4];
+  if (!release_shared_region_as_creator(id, get_current_pid())){
+    frame[7] = SYSCALL_ERROR;
+    return (uint32_t) frame;
+  }
+  frame[7] = 0;
+  return (uint32_t) frame;
+}
+
 static uint32_t (*syscall_table[])(uint32_t *) = {
   sys_removed,
   sys_removed,
@@ -1530,6 +1593,10 @@ static uint32_t (*syscall_table[])(uint32_t *) = {
   sys_select,
   sys_write_log,
   sys_create_mouse_event,
+  sys_create_shared_region,
+  sys_map_shared_region,
+  sys_unmap_shared_region,
+  sys_release_shared_region,
 };
 
 void syscall_init(void)

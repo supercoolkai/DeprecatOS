@@ -70,6 +70,10 @@ uint32_t select(uint32_t *r_bitmap, uint32_t *w_bitmap, uint64_t *deadline);
 uint32_t write_log(const char *str, uint32_t len);
 uint32_t read_char_deadline(uint32_t esc_wait, uint64_t deadline);
 uint32_t create_mouse_event(uint32_t *fd_out);
+uint32_t create_shared_region(uint32_t sz);
+uint32_t map_shared_region(uint32_t id, uint32_t *sz_out);
+uint32_t unmap_shared_region(uint32_t addr);
+uint32_t release_shared_region(uint32_t id);
 
 
 #endif
