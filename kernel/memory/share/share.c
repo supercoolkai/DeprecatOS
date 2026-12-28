@@ -227,3 +227,47 @@ void unmap_all_shared_regions(sharedMapping *mappings)
     mappings[i].addr = 0;
   }
 }
+
+bool handle_shared_mapping_fault(sharedMapping *mappings, uint32_t tree_addr, uint32_t addr)
+{
+  uint32_t map_n = 0xFFFFFFFF;
+  for (uint32_t i = 0; i < MAX_MAPPINGS; i++) {
+    if (!mappings[i].region && mappings[i].addr == 0)
+       continue;
+    uint32_t map_addr_lo = mappings[i].addr;
+    uint32_t map_addr_hi = mappings[i].addr + mappings[i].region->sz_p * PAGE_SIZE;
+
+    if (addr >= map_addr_lo && addr < map_addr_hi){
+      map_n = i;
+      break;
+    }
+  }
+  if (map_n == 0xFFFFFFFF)
+    return false;
+
+  if (free_frames < 2)
+    return false;
+
+  uint32_t pg_n = (addr - mappings[map_n].addr) / PAGE_SIZE;
+  uint32_t virt = addr - (addr % PAGE_SIZE);
+
+  bool new_frame = false;
+  phys_addr_t frame = mappings[map_n].region->frames[pg_n];
+  if (!frame.addr){
+    frame = alloc_frame();
+    if (!frame.addr)
+      return false;
+    mappings[map_n].region->frames[pg_n] = frame;
+    new_frame = true;
+  }
+
+  map_kernel_page(tree_addr, virt, frame, PAGE_PRESENT | PAGE_RW | PAGE_NX | PAGE_USER | PAGE_BORROWED);
+
+  if (new_frame){
+    for (uint32_t i = 0; i < FRAME_SIZE_BYTES; i++){
+      ((uint8_t *) virt)[i] = 0;
+    }
+  }
+
+  return true;
+}

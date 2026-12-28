@@ -35,5 +35,6 @@ bool release_all_shared_regions_as_creator(uint32_t pid);
 uint32_t map_shared_region(sharedMapping *mappings, sharedRegion *region);
 bool unmap_shared_region(sharedMapping *mappings, uint32_t tree_addr, uint32_t addr);
 void unmap_all_shared_regions(sharedMapping *mappings);
+bool handle_shared_mapping_fault(sharedMapping *mappings, uint32_t tree_addr, uint32_t addr);
 
 #endif

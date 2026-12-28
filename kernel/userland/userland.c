@@ -90,6 +90,8 @@ uint32_t exec(const char *path, char *args, uint32_t args_count, uint32_t args_s
       fb_remove_request(curr_pid);
     }
     teardown_tree(tree);
+    unmap_all_shared_regions(get_current_mappings());
+    release_all_shared_regions_as_creator(get_current_pid());
   }
 
   write_cr3(tree);

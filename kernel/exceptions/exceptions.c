@@ -1,4 +1,5 @@
 #include "exceptions/exceptions.h"
+#include "memory/share/share.h"
 #include "kprintf/kprintf.h"
 #include <stdint.h>
 #include "colors/colors.h"
@@ -207,6 +208,9 @@ uint32_t exception_handler(uint32_t esp)
           print_hex(row_n, YELLOW);
           kprintf(ANSI_YELLOW ", ");
         }
+      }
+      else if (!(error_code & PAGE_PRESENT) && handle_shared_mapping_fault(get_current_mappings(), get_current_tree(), fault_addr)){
+        return esp;
       }
     }
     

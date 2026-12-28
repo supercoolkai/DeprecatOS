@@ -197,6 +197,9 @@ uint32_t kill_current(void)
     close_fd_n(victim->fds, i);
   }
 
+  unmap_all_shared_regions(victim->mappings);
+  release_all_shared_regions_as_creator(victim->pid);
+
   if (victim->parent_pid && find_process(victim->parent_pid, &victim_parent)) {
     if (!wake((uint32_t)victim) && !victim->adopted && !create_death_record(victim)){
       panic("KERNEL PANIC: Failed to create a death record for a killed process");
