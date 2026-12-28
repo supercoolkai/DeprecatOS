@@ -23,6 +23,8 @@
 #define LMB_BIT 1
 #define RMB_BIT (1 << 1)
 #define MMB_BIT (1 << 2)
+#define X_SIGN_BIT (1 << 4)
+#define Y_SIGN_BIT (1 << 5)
 
 
 typedef struct {

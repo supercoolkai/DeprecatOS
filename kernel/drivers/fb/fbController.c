@@ -10,6 +10,7 @@
 #include "memory/boundaries/boundaries.h"
 #include "colors/palette.h"
 #include "drivers/keyboard/eventQueue/eventQueue.h"
+#include "drivers/mouse/eventQueue/eventQueue.h"
 
 extern uint8_t font8x16[];
 
@@ -416,6 +417,7 @@ bool fb_remove_request(uint32_t pid)
 bool fb_switch_holder(bool skip_kernel)
 {
   kq_clear();
+  mq_clear();
   if (!req_head){
     holder->pid = 0;
     holder->mapped = false;

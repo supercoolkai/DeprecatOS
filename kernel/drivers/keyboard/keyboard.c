@@ -321,19 +321,7 @@ void keyboard_handler()
   event.code = key;
   event.released = released;
   event.c = keycode_to_char(key);
-  event.mod_flags = 0;
-
-  if (keys_down[KEY_LSHIFT]) event.mod_flags |= MOD_LSHIFT;
-  if (keys_down[KEY_RSHIFT]) event.mod_flags |= MOD_RSHIFT;
-  if (keys_down[KEY_LCTRL]) event.mod_flags |= MOD_LCTRL;
-  if (keys_down[KEY_RCTRL]) event.mod_flags |= MOD_RCTRL;
-  if (keys_down[KEY_LALT]) event.mod_flags |= MOD_LALT;
-  if (keys_down[KEY_RALT]) event.mod_flags |= MOD_RALT;
-  if (keys_down[KEY_LGUI]) event.mod_flags |= MOD_LGUI;
-  if (keys_down[KEY_RGUI]) event.mod_flags |= MOD_RGUI;
-  if (capslock) event.mod_flags |= MOD_CAPSLOCK;
-  if (numlock) event.mod_flags |= MOD_NUMLOCK;
-  if (scrollock) event.mod_flags |= MOD_SCROLLLOCK;
+  event.mod_flags = get_mod_flags();
 
   screen_holder *holder = fb_get_holder();
   if (holder && holder->pid) {
@@ -341,4 +329,23 @@ void keyboard_handler()
     wake(kq_get_addr());
     selwake();
   }
+}
+
+uint32_t get_mod_flags(void)
+{
+  uint32_t mod_flags = 0;
+
+  if (keys_down[KEY_LSHIFT]) mod_flags |= MOD_LSHIFT;
+  if (keys_down[KEY_RSHIFT]) mod_flags |= MOD_RSHIFT;
+  if (keys_down[KEY_LCTRL]) mod_flags |= MOD_LCTRL;
+  if (keys_down[KEY_RCTRL]) mod_flags |= MOD_RCTRL;
+  if (keys_down[KEY_LALT]) mod_flags |= MOD_LALT;
+  if (keys_down[KEY_RALT]) mod_flags |= MOD_RALT;
+  if (keys_down[KEY_LGUI]) mod_flags |= MOD_LGUI;
+  if (keys_down[KEY_RGUI]) mod_flags |= MOD_RGUI;
+  if (capslock) mod_flags |= MOD_CAPSLOCK;
+  if (numlock) mod_flags |= MOD_NUMLOCK;
+  if (scrollock) mod_flags |= MOD_SCROLLLOCK;
+
+  return mod_flags;
 }

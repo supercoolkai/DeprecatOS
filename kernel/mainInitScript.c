@@ -21,6 +21,7 @@
 #include "fs/ext2/bitmapController.h"
 #include "kprintf/kprintf.h"
 #include "fs/skeleton/skeleton.h"
+#include "drivers/mouse/mouse.h"
 
 #define INIT_PROCESS_NAME "/bin/init"
 
@@ -34,6 +35,10 @@ void mainInitScript(MBIInfo *info)
   
   kprintf(ANSI_GREEN "* " ANSI_RESET ANSI_WHITE "Initializing the IDT...                     ");
   idt_init();
+  kprintf(ANSI_WHITE "[ " ANSI_RESET ANSI_GREEN "OK" ANSI_RESET ANSI_WHITE " ]\n");
+  
+  kprintf(ANSI_GREEN "* " ANSI_RESET ANSI_WHITE "Initializing the mouse driver...            ");
+  mouse_init();
   kprintf(ANSI_WHITE "[ " ANSI_RESET ANSI_GREEN "OK" ANSI_RESET ANSI_WHITE " ]\n");
 
   kprintf(ANSI_GREEN "* " ANSI_RESET ANSI_WHITE "Initializing the timer driver...            ");

@@ -41,8 +41,13 @@
 #define MOUSE_CLOCK (1 << 5)
 #define KEYBOARD_TRANSLATION (1 << 6)
 
+// -- mouse types --
+#define MOUSE_SCROLL_TYPE 0x03
+
 
 uint8_t ps2_identify(void);
 void mouse_init(void);
+void mouse_irq_handler(void);
+void mouse_handler(void);
 
 #endif

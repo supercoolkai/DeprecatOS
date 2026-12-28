@@ -1,12 +1,21 @@
 #include "drivers/mouse/mouse.h"
+#include "idt/idtController.h"
 #include "portio/portio.h"
 #include "errors.h"
+#include "drivers/keyboard/keyboard.h"
+#include "drivers/mouse/eventQueue/eventQueue.h"
+#include "drivers/fb/fbController.h"
+#include "process/scheduler/scheduler.h"
 
 #include <stdbool.h>
 
 #define IDENTIFY_TIMEOUT_TRIES 100000
+#define MOUSE_REPORT_PACKET_MAX_SIZE 4
+#define MOUSE_REPORT_PACKET_MIN_SIZE 3
+#define EXTRACT_BUTTONS_MASK (LMB_BIT | RMB_BIT | MMB_BIT)
 
 static uint8_t mouse_type;
+static uint32_t mouse_report_packet_size = MOUSE_REPORT_PACKET_MIN_SIZE;
 
 static bool ps2_output_buffer_full(void)
 {
@@ -147,6 +156,9 @@ void mouse_init(void)
 
   mouse_type = ps2_identify();
 
+  if (mouse_type == MOUSE_SCROLL_TYPE)
+    mouse_report_packet_size = MOUSE_REPORT_PACKET_MAX_SIZE;
+
   cfg_byte |= KEYBOARD_INTERRUPT;
 
   if (mouse_type == PS2_IDENTIFY_FAILED)
@@ -172,4 +184,49 @@ void mouse_init(void)
 
 fail:
   send_ps2_cmd_wait(KEYBOARD_PORT_ON);
+}
+
+void mouse_irq_handler(void)
+{
+  mouse_handler();
+  outb(PIC1_CMD, PIC_EOI);
+  outb(PIC2_CMD, PIC_EOI);
+}
+
+void mouse_handler(void)
+{
+  static uint8_t report[MOUSE_REPORT_PACKET_MAX_SIZE] = {0};
+  static uint32_t report_idx = 0;
+  uint8_t byte = inb(PS2_DATA);
+  if (report_idx == 0 && !(byte & (1 << 3))) 
+    return;
+  report[report_idx++] = byte;
+
+  if (report_idx < mouse_report_packet_size)
+    return;
+
+  report_idx = 0;
+
+  MouseEvent event;
+  event.buttons = report[0] & EXTRACT_BUTTONS_MASK;
+  event.x = report[1];
+  if (report[0] & X_SIGN_BIT)
+    event.x -= 256;
+  event.y = report[2];
+  if (report[0] & Y_SIGN_BIT)
+    event.y -= 256;
+  event.y = -event.y;
+  event.mod_flags = get_mod_flags();
+  event.wheel_diff = 0;
+
+  if (mouse_report_packet_size == MOUSE_REPORT_PACKET_MAX_SIZE) {
+    event.wheel_diff = (int8_t) report[3];
+  }
+
+  screen_holder *holder = fb_get_holder();
+  if (holder && holder->pid) {
+    mq_push(event);
+    wake(mq_get_addr());
+    selwake();
+  }
 }

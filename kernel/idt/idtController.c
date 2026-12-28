@@ -23,6 +23,7 @@ static struct idt_entry idt[IDT_ENTRY_AMT];
 static struct idt_ptr idtp;
 
 extern void irq1_stub(void);
+extern void irq12_stub(void);
 extern void default_isr_stub(void);
 
 void idt_set_gate_type(int n, void (*handler)(void), uint8_t type)
@@ -46,6 +47,7 @@ void idt_init(void)
     idt_set_gate(i, default_isr_stub);
 
   idt_set_gate(FIRST_IRQ_STUB_VECTOR + 1, irq1_stub);
+  idt_set_gate(PIC2_VECTOR_OFFSET + 4, irq12_stub);
 
   idtp.limit = sizeof(idt) - 1;
   idtp.base  = (uint32_t)idt;
@@ -68,6 +70,6 @@ void idt_init(void)
   outb(PIC1_DATA, 0x01);
   outb(PIC2_DATA, 0x01);
 
-  outb(PIC1_DATA, 0xFC);
-  outb(PIC2_DATA, 0xFF);
+  outb(PIC1_DATA, 0xF8);
+  outb(PIC2_DATA, 0xEF);
 }

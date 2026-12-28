@@ -62,6 +62,7 @@ gdt_descriptor:
 .extern wake_log_readers
 .extern timer_irq_handler
 .extern keyboard_irq_handler
+.extern mouse_irq_handler
 .extern exception_handler
 .extern syscall_handler
 
@@ -232,6 +233,18 @@ set_wp:
   orl $WP_BIT, %eax
   movl %eax, %cr0
   ret
+
+.global irq12_stub
+irq12_stub:
+    push $RANDOM_FILLER # so that exceptions look the same
+    push $RANDOM_FILLER
+    pusha
+    load_ds_es
+    call mouse_irq_handler
+    call wake_log_readers
+    popa
+    addl $FILLER_SIZE, %esp
+    iret
 
 exc_noerr 0
 exc_noerr 1

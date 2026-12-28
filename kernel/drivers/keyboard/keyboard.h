@@ -2,6 +2,7 @@
 #define KEYBOARD_H
 
 #include <stdbool.h>
+#include <stdint.h>
 
 #define KEY_EXTENDED_PREFIX 0xE0
 #define KEY_PAUSE_PREFIX 0xE1
@@ -123,5 +124,6 @@ unsigned char get_scancode();
 unsigned char strip_key(unsigned char key);
 void keyboard_handler();
 void keyboard_irq_handler();
+uint32_t get_mod_flags(void);
 
 #endif
