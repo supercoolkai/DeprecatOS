@@ -20,6 +20,11 @@
 #define FLAG_GOT_SCREEN (1u << 31)
 #define FLAG_LOST_EVENTS (1u << 30)
 
+#define LMB_BIT 1
+#define RMB_BIT (1 << 1)
+#define MMB_BIT (1 << 2)
+
+
 typedef struct {
   KeyCode code;
   bool released;
@@ -28,6 +33,13 @@ typedef struct {
   uint32_t mod_flags; // modifier keys which are on (and also flags)
 } __attribute__((packed)) KeyEvent;
 
-// NOTE: mouse event goes here as seperate struct
+typedef struct {
+  uint8_t buttons;
+  uint32_t mod_flags;
+
+  int16_t x;
+  int16_t y;
+  int16_t wheel_diff;
+} __attribute__((packed)) MouseEvent;
 
 #endif
