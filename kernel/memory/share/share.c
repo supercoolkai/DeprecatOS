@@ -7,13 +7,13 @@
 #define MAX_SHARED_SIZE 0x4000000
 
 static uint32_t current_id = 0;
-static sharedPage *head = NULL;
+static sharedRegion *head = NULL;
 
-sharedPage *make_shared_page(uint32_t sz, uint32_t creator_pid)
+sharedRegion *make_shared_region(uint32_t sz, uint32_t creator_pid)
 {
   if (!sz || sz > MAX_SHARED_SIZE)
     return NULL;
-  sharedPage *p = kmalloc(sizeof(sharedPage));
+  sharedRegion *p = kmalloc(sizeof(sharedRegion));
   if (!p) {
     return NULL;
   }
@@ -44,7 +44,7 @@ sharedPage *make_shared_page(uint32_t sz, uint32_t creator_pid)
   return p;
 }
 
-static bool release_if_unused(sharedPage *p)
+static bool release_if_unused(sharedRegion *p)
 {
   if (p->user_cnt == 0 && !p->creator_is_parent) {
     for (uint32_t i = 0; i < p->sz_p; i++) {
@@ -56,7 +56,7 @@ static bool release_if_unused(sharedPage *p)
       head = p->next;
     }
     else{
-      sharedPage *curr_walk = head;
+      sharedRegion *curr_walk = head;
       while (curr_walk->next != p) {
         curr_walk = curr_walk->next;
       }
@@ -72,9 +72,9 @@ static bool release_if_unused(sharedPage *p)
   return false;
 }
 
-sharedPage *find_shared_page(uint32_t id)
+sharedRegion *find_shared_region(uint32_t id)
 {
-  sharedPage *curr_walk = head;
+  sharedRegion *curr_walk = head;
   while (curr_walk) {
     if (curr_walk->id == id)
       break;
@@ -87,12 +87,12 @@ sharedPage *find_shared_page(uint32_t id)
   return NULL;
 }
 
-void inc_shared_page_user_cnt(sharedPage *p)
+void inc_shared_region_user_cnt(sharedRegion *p)
 {
   p->user_cnt++;
 }
 
-bool dec_shared_page_user_cnt(sharedPage *p)
+bool dec_shared_region_user_cnt(sharedRegion *p)
 {
   if (p->user_cnt > 0)
     p->user_cnt--;
@@ -100,10 +100,10 @@ bool dec_shared_page_user_cnt(sharedPage *p)
   return release_if_unused(p);
 }
 
-bool release_shared_page_as_creator(uint32_t id, uint32_t pid)
+bool release_shared_region_as_creator(uint32_t id, uint32_t pid)
 {
-  sharedPage *p;
-  if (!(p = find_shared_page(id)))
+  sharedRegion *p;
+  if (!(p = find_shared_region(id)))
     return false;
 
   if (p->creator_pid == pid && p->creator_is_parent){
@@ -115,14 +115,14 @@ bool release_shared_page_as_creator(uint32_t id, uint32_t pid)
   return false;
 }
 
-bool release_all_shared_pages_as_creator(uint32_t pid)
+bool release_all_shared_regions_as_creator(uint32_t pid)
 {
   bool released_a_page = false;
 
-  sharedPage *curr_walk = head;
+  sharedRegion *curr_walk = head;
   while (curr_walk){
     if (curr_walk->creator_pid == pid && curr_walk->creator_is_parent){
-      sharedPage *p = curr_walk;
+      sharedRegion *p = curr_walk;
       curr_walk = curr_walk->next;
 
       released_a_page = true;
