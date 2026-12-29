@@ -1,4 +1,5 @@
 #include "userland/syscall/syscallController.h"
+#include "process/listener/listener.h"
 #include "fs/mount/mount.h"
 #include "process/logReader/logReader.h"
 #include "fs/ext2/bitmapController.h" 
@@ -1389,6 +1390,10 @@ static uint32_t sys_select(uint32_t *frame)
       else if (fds[fd_n].flags & FILE_MOUSE_EVENT) {
         screen_holder *holder = fb_get_holder();
         ready = holder && holder->pid == get_current_pid() && !mq_is_empty();
+      }
+      else if (fds[fd_n].flags & FILE_LISTENER) {
+        Listener *l = fds[fd_n].ptr;
+        ready = l->queue_len > 0;
       }
 
       if (ready) {

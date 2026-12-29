@@ -1,4 +1,5 @@
 #include "process/scheduler/scheduler.h"
+#include "process/listener/listener.h"
 #include "drivers/timer/timerController.h"
 #include "process/logReader/logReader.h"
 #include "kprintf/kprintf.h"
@@ -415,6 +416,8 @@ uint32_t fork(uint32_t *frame)
     p->fds[i] = current->fds[i];
     inc_channel_user_cnt(p->fds[i].ptr, p->fds[i].flags);
     inc_log_reader_user_cnt(p->fds[i].ptr, p->fds[i].flags);
+    if (p->fds[i].flags & FILE_LISTENER)
+      inc_listener_user_cnt(p->fds[i].ptr);
   }
 
   p->tree_addr = tree_addr;

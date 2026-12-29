@@ -10,8 +10,9 @@
 #define FILE_KEY_EVENT (1 << 4)
 #define FILE_LOG_READER (1 << 5)
 #define FILE_MOUSE_EVENT (1 << 6)
+#define FILE_LISTENER (1 << 7)
 
-#define MAX_FDS 20
+#define MAX_FDS 32
 
 typedef struct{
   void *ptr;
