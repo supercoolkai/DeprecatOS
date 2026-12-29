@@ -69,6 +69,9 @@
 #define SYS_MAP_SHARED_REGION 61
 #define SYS_UNMAP_SHARED_REGION 62
 #define SYS_RELEASE_SHARED_REGION 63
+#define SYS_REGISTER_LISTENER 64
+#define SYS_CONNECT_LISTENER 65
+#define SYS_ACCEPT_CONNECTION 66
 
 uint32_t write_char(char c)
 {
@@ -757,6 +760,39 @@ uint32_t release_shared_region(uint32_t id)
     "int $0x80"
     : "=a" (result)
     : "a" (SYS_RELEASE_SHARED_REGION), "b" (id)
+  );
+  return result;
+}
+
+uint32_t register_listener(char *name, uint32_t *fd_out)
+{
+  uint32_t result;
+  __asm__ volatile (
+    "int $0x80"
+    : "=a" (result)
+    : "a" (SYS_REGISTER_LISTENER), "b" ((uint32_t) name), "c" ((uint32_t) fd_out) : "memory"
+  );
+  return result;
+}
+
+uint32_t connect_listener(char *name, uint32_t *fds_out)
+{
+  uint32_t result;
+  __asm__ volatile (
+    "int $0x80"
+    : "=a" (result)
+    : "a" (SYS_CONNECT_LISTENER), "b" ((uint32_t) name), "c" ((uint32_t) fds_out) : "memory"
+  );
+  return result;
+}
+
+uint32_t accept_connection(uint32_t fd_n, uint32_t *fds_out)
+{
+  uint32_t result;
+  __asm__ volatile (
+    "int $0x80"
+    : "=a" (result)
+    : "a" (SYS_ACCEPT_CONNECTION), "b" (fd_n), "c" ((uint32_t) fds_out) : "memory"
   );
   return result;
 }

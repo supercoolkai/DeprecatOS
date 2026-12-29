@@ -74,6 +74,9 @@ uint32_t create_shared_region(uint32_t sz);
 uint32_t map_shared_region(uint32_t id, uint32_t *sz_out);
 uint32_t unmap_shared_region(uint32_t addr);
 uint32_t release_shared_region(uint32_t id);
+uint32_t register_listener(char *name, uint32_t *fd_out);
+uint32_t connect_listener(char *name, uint32_t *fds_out);
+uint32_t accept_connection(uint32_t fd_n, uint32_t *fds_out);
 
 
 #endif

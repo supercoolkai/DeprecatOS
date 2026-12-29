@@ -22,6 +22,7 @@
 #include "drivers/keyboard/eventQueue/eventQueue.h"
 #include "drivers/mouse/eventQueue/eventQueue.h"
 #include "memory/share/share.h"
+#include "process/listener/listener.h"
 
 extern void syscall_stub(void);
 
@@ -1538,6 +1539,185 @@ static uint32_t sys_release_shared_region(uint32_t *frame)
   return (uint32_t) frame;
 }
 
+static uint32_t sys_register_listener(uint32_t *frame)
+{
+  char *name = (char *) frame[4];
+  uint32_t *fd_out  = (uint32_t *) frame[6];
+  struct region_row *rows = get_current_rows();
+  if (!check_name_in_bounds(rows, (uint32_t)name)){
+    frame[7] = SYSCALL_ERROR;
+    return (uint32_t) frame;
+  }
+  if (!check_in_bounds(rows, (uint32_t) fd_out, sizeof(uint32_t))) {
+    frame[7] = SYSCALL_ERROR;
+    return (uint32_t) frame;
+  }
+  
+  proc_fd *fds = get_current_fds();
+  uint32_t fd_n = find_free_fd(fds);
+
+  if (fd_n == GENERAL_ERROR){
+    frame[7] = SYSCALL_ERROR;
+    return (uint32_t) frame;
+  }
+  
+  Listener *l = make_listener(name);
+  if (!l){
+    frame[7] = SYSCALL_ERROR;
+    return (uint32_t) frame;
+  }
+
+  fds[fd_n].ptr = l;
+  fds[fd_n].flags = FILE_LISTENER;
+
+  *fd_out = fd_n;
+
+  inc_listener_user_cnt(l);
+
+  frame[7] = 0;
+  return (uint32_t) frame;
+}
+
+static uint32_t sys_connect_listener(uint32_t *frame)
+{
+  char *name = (char *) frame[4];
+  uint32_t *fds_out  = (uint32_t *) frame[6];
+  struct region_row *rows = get_current_rows();
+  if (!check_name_in_bounds(rows, (uint32_t) name)){
+    frame[7] = SYSCALL_ERROR;
+    return (uint32_t) frame;
+  }
+  if (!check_in_bounds(rows, (uint32_t) fds_out, sizeof(uint32_t) * 2)) {
+    frame[7] = SYSCALL_ERROR;
+    return (uint32_t) frame;
+  }
+  Listener *l;
+  if (!(l = find_listener(name)) || l->queue_len == CONNECTION_QUEUE_LEN){
+    frame[7] = SYSCALL_ERROR;
+    return (uint32_t) frame;
+  }
+  
+  proc_fd *fds = get_current_fds();
+  uint32_t fd_n = find_free_fd(fds);
+
+  Channel *c_i = make_channel();
+  if (!c_i){
+    frame[7] = SYSCALL_ERROR;
+    return (uint32_t) frame;
+  }
+
+  if (fd_n == GENERAL_ERROR){
+    kfree(c_i);
+    frame[7] = SYSCALL_ERROR;
+    return (uint32_t) frame;
+  }
+
+  fds[fd_n].flags &= ~FILE_EMPTY;
+  
+  uint32_t fd_m = find_free_fd(fds);
+  fds[fd_n].flags |= FILE_EMPTY;
+  
+  Channel *c_o = make_channel();
+  if (!c_o){
+    kfree(c_i);
+    frame[7] = SYSCALL_ERROR;
+    return (uint32_t) frame;
+  }
+
+  if (fd_m == GENERAL_ERROR){
+    kfree(c_i);
+    kfree(c_o);
+    frame[7] = SYSCALL_ERROR;
+    return (uint32_t) frame;
+  }
+
+  fds[fd_n].flags = FILE_CHANNEL_READ;
+  fds[fd_m].flags = FILE_CHANNEL_WRITE;
+  fds[fd_n].ptr = c_i;
+  fds[fd_m].ptr = c_o;
+
+  inc_channel_user_cnt(c_i, FILE_CHANNEL_READ);
+  inc_channel_user_cnt(c_o, FILE_CHANNEL_WRITE);
+
+  add_connection(l, c_o, c_i);
+
+  wake((uint32_t) l);
+  selwake();
+
+  fds_out[0] = fd_n;
+  fds_out[1] = fd_m;
+
+  frame[7] = 0;
+  return (uint32_t) frame;
+}
+
+static uint32_t sys_accept_connection(uint32_t *frame)
+{
+  uint32_t fd_n = frame[4];
+  uint32_t *fds_out = (uint32_t *) frame[6];
+  struct region_row *rows = get_current_rows();
+
+  if (!check_in_bounds(rows, (uint32_t) fds_out, sizeof(uint32_t) * 2)) {
+    frame[7] = SYSCALL_ERROR;
+    return (uint32_t) frame;
+  }
+
+  if (fd_n >= MAX_FDS){
+    frame[7] = SYSCALL_ERROR;
+    return (uint32_t) frame;
+  }
+
+  proc_fd *fds = get_current_fds();
+
+  if (!(fds[fd_n].flags & FILE_LISTENER) || !fds[fd_n].ptr) {
+    frame[7] = SYSCALL_ERROR;
+    return (uint32_t) frame;
+  }
+
+  Listener *l = fds[fd_n].ptr;
+
+  if (l->queue_len == 0){
+    if (fds[fd_n].flags & FILE_NO_SLEEP){
+      frame[7] = NOTHING_READ;
+      return (uint32_t) frame;
+    }
+
+    return retry_syscall((Channel *)(uint32_t)l, frame, frame[7]);
+  }
+
+  uint32_t fd_a = find_free_fd(fds);
+  if (fd_a == GENERAL_ERROR) {
+    frame[7] = SYSCALL_ERROR;
+    return (uint32_t) frame;
+  }
+
+  fds[fd_a].flags &= ~FILE_EMPTY;
+
+  uint32_t fd_b = find_free_fd(fds);
+  fds[fd_a].flags |= FILE_EMPTY;
+  if (fd_b == GENERAL_ERROR){
+    frame[7] = SYSCALL_ERROR;
+    return (uint32_t) frame;
+  }
+
+  Connection c;
+  if (!take_connection(l, &c)){
+    frame[7] = SYSCALL_ERROR;
+    return (uint32_t) frame;
+  }
+
+  fds[fd_a].ptr = c.in;
+  fds[fd_a].flags = FILE_CHANNEL_READ;
+  fds[fd_b].ptr = c.out;
+  fds[fd_b].flags = FILE_CHANNEL_WRITE;
+  
+  fds_out[0] = fd_a;
+  fds_out[1] = fd_b;
+
+  frame[7] = 0;
+  return (uint32_t) frame;
+}
+
 static uint32_t (*syscall_table[])(uint32_t *) = {
   sys_removed,
   sys_removed,
@@ -1602,6 +1782,9 @@ static uint32_t (*syscall_table[])(uint32_t *) = {
   sys_map_shared_region,
   sys_unmap_shared_region,
   sys_release_shared_region,
+  sys_register_listener,
+  sys_connect_listener, 
+  sys_accept_connection,
 };
 
 void syscall_init(void)
