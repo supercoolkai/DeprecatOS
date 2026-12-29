@@ -11,6 +11,7 @@
 #define FILE_LOG_READER (1 << 5)
 #define FILE_MOUSE_EVENT (1 << 6)
 #define FILE_LISTENER (1 << 7)
+#define FILE_NO_KILL (1 << 8)
 
 #define MAX_FDS 32
 

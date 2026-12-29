@@ -1218,6 +1218,11 @@ static uint32_t sys_write_fd(uint32_t *frame)
   Channel *c = fds[fd_n].ptr;
 
   if (c->reader_cnt == 0) {
+    if (fds[fd_n].flags & FILE_NO_KILL){
+      set_current_bytes_transferred(0);
+      frame[7] = SYSCALL_ERROR;
+      return (uint32_t) frame;
+    }
     return kill_current();
   }
 
@@ -1632,7 +1637,7 @@ static uint32_t sys_connect_listener(uint32_t *frame)
   }
 
   fds[fd_n].flags = FILE_CHANNEL_READ;
-  fds[fd_m].flags = FILE_CHANNEL_WRITE;
+  fds[fd_m].flags = FILE_CHANNEL_WRITE | FILE_NO_KILL;
   fds[fd_n].ptr = c_i;
   fds[fd_m].ptr = c_o;
 
@@ -1709,7 +1714,7 @@ static uint32_t sys_accept_connection(uint32_t *frame)
   fds[fd_a].ptr = c.in;
   fds[fd_a].flags = FILE_CHANNEL_READ;
   fds[fd_b].ptr = c.out;
-  fds[fd_b].flags = FILE_CHANNEL_WRITE;
+  fds[fd_b].flags = FILE_CHANNEL_WRITE | FILE_NO_KILL;
   
   fds_out[0] = fd_a;
   fds_out[1] = fd_b;
