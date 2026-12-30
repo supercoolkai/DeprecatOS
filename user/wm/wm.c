@@ -1,4 +1,7 @@
 #include "wm/wm.h"
+#include "keys/input.h"
+#include "wm/message/message.h"
+#include "wm/record/record.h"
 #include "errors.h"
 #include "drivers/fb/fbController.h"
 #include "mem/mem.h"
@@ -10,6 +13,7 @@ static uint32_t width;
 static uint32_t height;
 static uint32_t pitch;
 static uint32_t base;
+static uint8_t key_event_buf[512 * sizeof(KeyEvent)];
 
 bool wm_init(void)
 {
@@ -24,6 +28,82 @@ bool wm_init(void)
   base = PROC_FB_START + info.sub_page_off;
 
   return true;
+}
+
+int main(int argc, char *argv[])
+{
+  uint32_t w_bitmap_throwaway = 0;
+  if (!wm_init())
+    return 0;
+  uint32_t listen_fd;
+  if (register_listener(WM_NAME, &listen_fd) == SYSCALL_ERROR)
+    return 0;
+  
+  uint32_t key_fd;
+  if (create_key_event(&key_fd) == SYSCALL_ERROR)
+    return 0;
+  allow_fd_sleep(key_fd, false);
+
+  uint32_t max_progs = MAX_PROGRAM_RECORDS;
+
+  if (request_screen() == SYSCALL_ERROR)
+    return 0;
+
+  for (;;) {
+    uint32_t cnt = 0;
+    uint32_t fds[2];
+    uint32_t r_bitmap = (1 << key_fd);
+    for (uint32_t i = 0; i < MAX_PROGRAM_RECORDS; i++) {
+      programRecord *prog = wm_get_prog_record(i);
+      if (prog){
+        r_bitmap |= (1 << prog->r_fd_n);
+        cnt++;
+      }
+    }
+
+    if (cnt < max_progs) {
+      r_bitmap |= (1 << listen_fd);
+    }
+    
+    uint64_t deadline= FOREVER_SLEEP_TICK;
+    select(&r_bitmap, &w_bitmap_throwaway, &deadline);
+
+    if (r_bitmap & (1 << key_fd)) {
+      uint32_t e_c = read_fd_chunk(key_fd, key_event_buf, sizeof(key_event_buf));
+      if (e_c == 0 || e_c == SYSCALL_ERROR)
+        return 0;
+      
+      if (e_c != NOTHING_READ){
+        for (uint32_t i = 0; i < e_c; i++) {
+          KeyEvent event = ((KeyEvent *)(key_event_buf))[i];
+          if (event.mod_flags & FLAG_GOT_SCREEN)
+            repaint_all();
+        }
+      }
+    }
+    
+    for (int i= 0; i < MAX_PROGRAM_RECORDS; i++) {
+      programRecord *prog = wm_get_prog_record(i);
+      if (!prog)
+        continue;
+      if (r_bitmap & (1 << prog->r_fd_n))
+        read_prog(prog);
+    }
+
+    if (r_bitmap & (1 << listen_fd)) {
+      if (accept_connection(listen_fd, fds) == SYSCALL_ERROR)
+        max_progs = cnt;
+      else {
+        allow_fd_sleep(fds[1], false);
+        if (!wm_add_prog_record(fds[0], fds[1])) {
+          close_fd(fds[0]);
+          close_fd(fds[1]);
+        }
+      }
+    }
+
+    settle();
+  }
 }
 
 void wm_get_client_area(windowRectangle *rect, windowRectangle *out)
