@@ -46,6 +46,16 @@ void *memset(void *dst, int c, size_t n)
   return dst;
 }
 
+void *memset_dword(void *dst, uint32_t word, size_t n)
+{
+  unsigned char *d = (unsigned char *) dst;
+  uint32_t dwords = n;
+
+  __asm__ volatile ("cld\n\trep stosl" : "+D"(d), "+c" (dwords) : "a"(word) : "memory");
+
+  return dst;
+}
+
 int memcmp(const void *a, const void *b, size_t n)
 {
   const unsigned char *lhs = (const unsigned char *) a;
