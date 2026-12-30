@@ -1,4 +1,5 @@
 #include "wm/wm.h"
+#include "wm/pointer/pointer.h"
 #include "keys/input.h"
 #include "wm/message/message.h"
 #include "wm/record/record.h"
@@ -35,6 +36,8 @@ int main(int argc, char *argv[])
   uint32_t w_bitmap_throwaway = 0;
   if (!wm_init())
     return 0;
+  wm_cursor_init();
+
   uint32_t listen_fd;
   if (register_listener(WM_NAME, &listen_fd) == SYSCALL_ERROR)
     return 0;
@@ -210,4 +213,9 @@ void wm_get_screen_size(uint32_t *w, uint32_t *h)
 {
   *w = width;
   *h = height;
+}
+
+uint32_t wm_get_screen_pos_addr(uint32_t x, uint32_t y)
+{
+  return base + y * pitch + x * 4;
 }

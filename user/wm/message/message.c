@@ -1,4 +1,5 @@
 #include "wm/message/message.h"
+#include "wm/pointer/pointer.h"
 #include "wm/layout/layout.h"
 #include "wm/wm.h"
 #include "errors.h"
@@ -99,7 +100,9 @@ static void handle_mem(programRecord *prog, windowMessage *msg)
   win->owes_copy = true;
   if (start_drawing(false) != 1)
     return;
+  wm_delete_cursor();
   wm_paint_window(&win->rect, &win->window, WM_BORDER_COLOR);
+  wm_draw_cursor();
   done_drawing();
   
   send_copied(prog, win);
@@ -115,7 +118,9 @@ static void handle_drew(programRecord *prog, windowMessage *msg)
 
   if (start_drawing(false) != 1)
     return;
+  wm_delete_cursor();
   wm_paint_window_portion(&win->rect, &win->window, &msg->contents.rect);
+  wm_draw_cursor();
   done_drawing();
   
   send_copied(prog, win);
@@ -180,6 +185,7 @@ void repaint_all(void)
 {
   if (start_drawing(false) != 1)
     return;
+  wm_delete_cursor();
   
   uint32_t w;
   uint32_t h;
@@ -201,7 +207,8 @@ void repaint_all(void)
       send_copied(win->parent, win);
     }
   }
-
+  
+  wm_draw_cursor();
   done_drawing();
 }
 
