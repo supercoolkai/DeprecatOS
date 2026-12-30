@@ -1,0 +1,226 @@
+#include "wm/message/message.h"
+#include "wm/layout/layout.h"
+#include "wm/wm.h"
+#include "errors.h"
+#include "sys/syscall.h"
+
+static bool layout_changed = false;
+
+static void handle_open(programRecord *prog);
+static void handle_mem(programRecord *prog, windowMessage *msg);
+static void handle_drew(programRecord *prog, windowMessage *msg);
+static void handle_close(programRecord *prog, windowMessage *msg);
+
+
+void read_prog(programRecord *record)
+{
+  windowMessage msg;
+  uint32_t result = window_read_msg(record->r_fd_n, &msg);
+  if (result == NOTHING_READ)
+    return;
+  else if (result == sizeof(windowMessage)) {
+    switch (msg.type) {
+      case MESSAGE_TYPE_OPEN:
+        handle_open(record);
+        break;
+      case MESSAGE_TYPE_MEM:
+        handle_mem(record, &msg);
+        break;
+      case MESSAGE_TYPE_DREW:
+        handle_drew(record, &msg);
+        break;
+      case MESSAGE_TYPE_CLOSE:
+        handle_close(record, &msg);
+        break;
+    }
+  }
+  else{
+    record->dead = true;
+  }
+}
+
+static void send_copied(programRecord *prog, windowRecord *win)
+{
+  if (win->owes_copy){
+    windowMessage ret_msg = (windowMessage){0};
+    ret_msg.window_n = win->window.window_n;
+    ret_msg.type = MESSAGE_TYPE_COPIED;
+    if (!window_send_msg(prog->w_fd_n, &ret_msg))
+      prog->dead = true;
+
+    win->owes_copy = false;
+  }
+}
+
+static void handle_open(programRecord *prog)
+{
+  windowRecord *record = wm_add_window_record(prog);
+  if (!record){
+    windowMessage msg = (windowMessage){0};
+    msg.type = MESSAGE_TYPE_OPENED;
+    if (!window_send_msg(prog->w_fd_n, &msg))
+      prog->dead = true;
+  }
+  else{
+    layout_changed = true;
+  }
+}
+
+static void handle_mem(programRecord *prog, windowMessage *msg)
+{
+  windowRecord *win = wm_get_prog_window_record(prog, msg->window_n);
+  if (!win)
+    return;
+  
+  uint32_t w = msg->contents.mem.width;
+  uint32_t h = msg->contents.mem.height;
+  if (w == 0 || h == 0 || w > 0xFFFFFFFF / 4 / h){
+    prog->dead = true;
+    return;
+  }
+  
+  uint32_t sz;
+  uint32_t map_result = map_shared_region(msg->contents.mem.id, &sz);
+  if (map_result == SYSCALL_ERROR)
+    return;
+  if (sz < w * h * 4) {
+    unmap_shared_region(map_result);
+    prog->dead = true;
+    return;
+  }
+
+  if (win->window.pixel_addr)
+    unmap_shared_region(win->window.pixel_addr);
+
+  win->window.pixel_addr = map_result;
+  win->window.width = w;
+  win->window.height = h;
+  win->window.id = msg->contents.mem.id;
+  win->owes_copy = true;
+  if (start_drawing(false) != 1)
+    return;
+  wm_paint_window(&win->rect, &win->window, WM_BORDER_COLOR);
+  done_drawing();
+  
+  send_copied(prog, win);
+}
+
+static void handle_drew(programRecord *prog, windowMessage *msg)
+{
+  windowRecord *win = wm_get_prog_window_record(prog, msg->window_n);
+  if (!win || !win->window.pixel_addr)
+    return;
+
+  win->owes_copy = true;
+
+  if (start_drawing(false) != 1)
+    return;
+  wm_paint_window_portion(&win->rect, &win->window, &msg->contents.rect);
+  done_drawing();
+  
+  send_copied(prog, win);
+}
+
+static void handle_close(programRecord *prog, windowMessage *msg)
+{
+  windowRecord *win = wm_get_prog_window_record(prog, msg->window_n);
+  if (!win)
+    return;
+
+  wm_remove_window_record(win);
+
+  layout_changed = true;
+}
+
+static void upd_layout(void)
+{
+  uint32_t w;
+  uint32_t h;
+  wm_get_screen_size(&w, &h);
+
+  uint32_t win_cnt = wm_get_window_record_count();
+
+  for (uint32_t i = 0; i < win_cnt; i++) {
+    windowRecord *win = wm_get_window_record(i);
+    windowRectangle rect; 
+    wm_get_rect_pos(w, h, win_cnt, i, &rect);
+
+    windowMessage msg = (windowMessage){0};
+    programRecord *prog = win->parent;
+    if (win->rect.width == 0){
+      msg.type = MESSAGE_TYPE_OPENED;
+      msg.window_n = win->window.window_n;
+      windowRectangle client;
+      wm_get_client_area(&rect, &client);
+
+      msg.contents.sz.width = client.width;
+      msg.contents.sz.height = client.height;
+      if (!window_send_msg(prog->w_fd_n, &msg))
+        prog->dead = true;
+    }
+    else if (win->rect.width != rect.width || win->rect.height != rect.height){
+      msg.type = MESSAGE_TYPE_SZ;
+      msg.window_n = win->window.window_n;
+      
+      windowRectangle client;
+      wm_get_client_area(&rect, &client);
+
+      msg.contents.sz.width = client.width;
+      msg.contents.sz.height = client.height;
+
+      if (!window_send_msg(prog->w_fd_n, &msg))
+        prog->dead = true;
+    }
+
+    win->rect = rect;
+  }
+}
+
+void repaint_all(void)
+{
+  if (start_drawing(false) != 1)
+    return;
+  
+  uint32_t w;
+  uint32_t h;
+  wm_get_screen_size(&w, &h);
+
+  uint32_t win_cnt = wm_get_window_record_count();
+  if (win_cnt == 0){
+    windowRectangle area;
+    area.width = w;
+    area.height = h;
+    area.x = 0;
+    area.y = 0;
+    wm_fill_rect(&area, WM_BACKGROUND_COLOR);
+  }
+  else{
+    for (uint32_t i = 0; i < win_cnt; i++) {
+      windowRecord *win = wm_get_window_record(i);
+      wm_paint_window(&win->rect, &win->window, WM_BORDER_COLOR);
+      send_copied(win->parent, win);
+    }
+  }
+
+  done_drawing();
+}
+
+void settle(void)
+{
+  while (true) {
+    for (uint32_t i = 0; i < MAX_PROGRAM_RECORDS; i++) {
+      programRecord *prog = wm_get_prog_record(i);
+      if (!prog) continue;
+      if (prog->dead){
+        wm_remove_prog_record(prog);
+        layout_changed=  true;
+      }
+    }
+    if (!layout_changed)
+      return;
+
+    layout_changed = false;
+    upd_layout();
+    repaint_all();
+  }
+}

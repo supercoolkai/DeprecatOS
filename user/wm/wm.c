@@ -124,3 +124,10 @@ void wm_paint_window(windowRectangle *rect, Window *win, uint32_t border_clr)
     wm_fill_rect(&fill_rect, WM_BACKGROUND_COLOR);
   }
 }
+
+
+void wm_get_screen_size(uint32_t *w, uint32_t *h)
+{
+  *w = width;
+  *h = height;
+}
