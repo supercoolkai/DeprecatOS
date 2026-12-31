@@ -3,8 +3,8 @@
 
 #define WM_BORDER_THICKNESS 2 // px
 #define WM_BACKGROUND_COLOR 0x00AAAAAA
-#define WM_BORDER_COLOR 0x00FFFFFF
-#define WM_FOCUSED_BORDER_COLOR 0x00333333
+#define WM_BORDER_COLOR 0x00333333
+#define WM_FOCUSED_BORDER_COLOR 0x00FFFFFF
 
 #include "ulib/window/window.h"
 #include <stdint.h>
