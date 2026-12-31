@@ -786,6 +786,7 @@ static void resize_term(int new_rows, int new_cols)
 
     head = (head  - mv_amt + HISTORY_LINES) % HISTORY_LINES;
     count -= mv_amt;
+    row += mv_amt;
   }
 
   cols = new_cols;
