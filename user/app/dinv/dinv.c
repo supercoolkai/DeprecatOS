@@ -3,6 +3,7 @@
 #include "userland/syscall/syscallController.h"
 #include "app/depsh/depshCommon.h"
 #include "app/depsh/cmds/touch.h"
+#include "ulib/parseAnsi/parseAnsi.h"
 #include "errors.h"
 
 #include <stdint.h>
@@ -770,6 +771,27 @@ void main(int argc, char **argv)
         gap_render();
       }
       yield();
+      continue;
+    }
+
+    if (comp == SIZE_READ) {
+      uint32_t new_rows;
+      uint32_t new_cols;
+      get_new_rowscols(&new_rows, &new_cols);
+      if (new_rows < 2 || new_cols <= COL_OFFSET)
+        continue;
+
+      screen_rows = new_rows;
+      screen_cols = new_cols;
+      text_rows = screen_rows-1;
+
+      clear_screen();
+      check_scroll();
+      replacement_status = DMG_FULL;
+      gap_render();
+      replacement_status = DMG_CMD;
+      gap_render();
+
       continue;
     }
 

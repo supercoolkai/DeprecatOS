@@ -31,6 +31,8 @@ static int col;
 static int row;
 static int cursor_col;
 static int cursor_row;
+static int max_cols;
+static int max_rows;
 static int cols;
 static int rows;
 
@@ -72,25 +74,27 @@ static bool setup(void)
   col = 0;
   row = 0;
   
-  cols = width/GLYPH_WIDTH;
-  rows = height/GLYPH_HEIGHT;
+  max_cols = width/GLYPH_WIDTH;
+  max_rows = height/GLYPH_HEIGHT;
+  cols = max_cols;
+  rows = max_rows;
 
   curr_clr = PALETTE_SIZE - 1;
   
-  shadow = malloc(rows * cols * sizeof(FBChar));
-  for (uint32_t i = 0; i < rows * cols; i++) {
+  shadow = malloc(max_rows * max_cols * sizeof(FBChar));
+  for (uint32_t i = 0; i < max_rows * max_cols; i++) {
     shadow[i] = (FBChar) {0, 0};
   }
 
-  changed_rows = malloc(rows);
-  for (uint32_t i = 0; i < rows; i++) {
+  changed_rows = malloc(max_rows);
+  for (uint32_t i = 0; i < max_rows; i++) {
     changed_rows[i] = true;
   }
 
   mode = MODE_PLAIN;
   
-  history = malloc(HISTORY_LINES * cols * sizeof(FBChar));
-  for (uint32_t i =0; i < HISTORY_LINES * cols; i++) {
+  history = malloc(HISTORY_LINES * max_cols * sizeof(FBChar));
+  for (uint32_t i =0; i < HISTORY_LINES * max_cols; i++) {
     history[i] = (FBChar) {0, 0};
   }
   
@@ -289,8 +293,8 @@ static void draw_cursor(void)
     }
   }
 
-  if (shadow[row * cols + col].c != ' ') {
-    const uint8_t *glyph = &font8x16[shadow[row*cols+col].c * GLYPH_HEIGHT];
+  if (shadow[row * max_cols + col].c != ' ') {
+    const uint8_t *glyph = &font8x16[shadow[row*max_cols+col].c * GLYPH_HEIGHT];
     for (int r = 0; r < GLYPH_HEIGHT; r++) {
       uint32_t *line = (uint32_t *)(base + (screen_row * GLYPH_HEIGHT + r) * pitch);
       for (int b = 0; b < GLYPH_WIDTH; b++) {
@@ -308,9 +312,9 @@ static void paint_row(uint32_t r)
 
   FBChar *src;
   if (logical < count)
-    src = &history[((head - count + logical + HISTORY_LINES) % HISTORY_LINES) * cols];
+    src = &history[((head - count + logical + HISTORY_LINES) % HISTORY_LINES) * max_cols];
   else
-    src = &shadow[(logical - count) * cols];
+    src = &shadow[(logical - count) * max_cols];
 
   for (int c = 0; c < cols; c++) {
     blit_glyph(r, c, src[c].c, src[c].color);
@@ -342,33 +346,38 @@ static void mark_char(uint32_t r, uint32_t c, unsigned char ch, unsigned char cl
 {
   if (r >= rows || c >= cols)
     return;
-  shadow[r * cols + c].c = ch;
-  shadow[r * cols + c].color = clr;
+  shadow[r * max_cols + c].c = ch;
+  shadow[r * max_cols + c].color = clr;
 
   changed_rows[r] = true;
 }
 
-static void scroll(void)
+static void push_row_to_history(uint32_t r)
 {
-  memcpy(&history[head*cols], &shadow[0 * cols], cols * sizeof(FBChar));
+  memcpy(&history[head*max_cols], &shadow[r * max_cols], max_cols * sizeof(FBChar));
   head = (head + 1) % HISTORY_LINES;
   if (count < HISTORY_LINES)
     count++;
+}
+
+static void scroll(void)
+{
+  push_row_to_history(0);
 
   for (int r = 1; r < rows; r++) {
-    for (int c = 0; c < cols; c++){
-      FBChar curr = shadow[r * cols + c];
-      shadow[(r-1) * cols + c].c = curr.c;
-      shadow[(r-1) * cols + c].color = curr.color;
+    for (int c = 0; c < max_cols; c++){
+      FBChar curr = shadow[r * max_cols + c];
+      shadow[(r-1) * max_cols + c].c = curr.c;
+      shadow[(r-1) * max_cols + c].color = curr.color;
     }
   }
   
   FBChar blank;
   blank.c = ' ';
   blank.color = 0;
-  for (int c = 0; c < cols; c++) {
-    shadow[(rows-1) * cols + c].c = blank.c;
-    shadow[(rows-1) * cols + c].color = blank.color;
+  for (int c = 0; c < max_cols; c++) {
+    shadow[(rows-1) * max_cols + c].c = blank.c;
+    shadow[(rows-1) * max_cols + c].color = blank.color;
   }
   
   row = rows-1;
@@ -408,9 +417,11 @@ static void put_char(unsigned char c)
 static void clear(void)
 {
   for (uint32_t r = 0; r < rows; r++) {
-    for (uint32_t c = 0; c < cols; c++) {
-      mark_char(r, c, ' ', 0);
+    for (uint32_t c = 0; c < max_cols; c++) {
+      shadow[r * max_cols + c].c = ' ';
+      shadow[r * max_cols + c].color = 0;
     }
+    changed_rows[r] = true;
   }
 }
 
@@ -593,4 +604,65 @@ static void send_rowcol_dims(bool is_dims)
   }
 
   write_fd(child_fd_in, buf, buf_idx);
+}
+
+static void resize_term(int new_rows, int new_cols)
+{
+  if (new_rows < 1)
+    new_rows = 1;
+  if (new_rows > max_rows)
+    new_rows = max_rows;
+  if (new_cols < 1)
+    new_cols = 1;
+  if (new_cols > max_cols)
+    new_cols = max_cols;
+
+  if (row >= new_rows){
+    uint32_t mv_amt = row - (new_rows - 1);
+    for (int r = 0; r < mv_amt; r++)
+      push_row_to_history(r);
+
+    for (int r = mv_amt; r < rows; r++) {
+      memcpy(&shadow[(r - mv_amt) * max_cols], &shadow[r * max_cols], max_cols * sizeof(FBChar));
+    }
+
+    row -= mv_amt;
+  }
+  
+  for (int r = new_rows; r < max_rows; r++) {
+    for(int c = 0; c < max_cols; c++) {
+      shadow[r * max_cols + c].c = ' ';
+      shadow[r * max_cols + c].color = 0;
+    }
+  }
+
+
+  if (new_rows > rows) {
+    uint32_t mv_amt = new_rows - rows;
+    if (count < mv_amt)
+      mv_amt = count;
+
+    for (int r = rows-1; r >= 0; r--) {
+      memcpy(&shadow[(r + mv_amt) * max_cols],&shadow[r * max_cols], max_cols * sizeof(FBChar));
+    }
+
+    for (int r = 0; r < mv_amt; r++) {
+      memcpy(&shadow[r * max_cols], &history[((head - mv_amt + r + HISTORY_LINES) % HISTORY_LINES) * max_cols], max_cols * sizeof(FBChar));
+    }
+
+    head = (head  - mv_amt + HISTORY_LINES) % HISTORY_LINES;
+    count -= mv_amt;
+  }
+
+  cols = new_cols;
+  if (col >= cols)
+    col = cols-1;
+  rows = new_rows;
+
+  view_offset = 0;
+  cursor_row = row;
+  cursor_col = col;
+  
+  for (int r= 0; r < rows; r++)
+    changed_rows[r] = true;
 }

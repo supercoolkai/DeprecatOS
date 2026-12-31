@@ -2,6 +2,7 @@
 #include "colors/colors.h"
 #include "app/appCtl.h"
 #include "app/depsh/depshCommon.h"
+#include "ulib/parseAnsi/parseAnsi.h"
 #include "streq/streq.h"
 #include "keys/ctrlkeys.h"
 #include "errors.h"
@@ -140,6 +141,14 @@ void read_line(char *buf)
       yield();
       continue;
     }
+    if (comp==SIZE_READ){
+      get_new_rowscols(&screen_rows, &screen_cols);
+      uint32_t r;
+      uint32_t c;
+      get_cursor(&r, &c);
+      anchor = r * screen_cols + c - cur;
+      continue;
+    }
 
     if (c == '\n'){
       buf[max_len] = 0;
@@ -268,13 +277,13 @@ int main(int argc, char **argv)
 {
   char *args;
 
-  get_screen_dims(&screen_rows, &screen_cols);
-
   uint32_t prompt_row;
   uint32_t prompt_col;
 
   for (;;)
   {
+    get_screen_dims(&screen_rows, &screen_cols);
+
     write_string_color(user, GREEN);
     write_char_color('@', GREEN);
     write_string_color(host, GREEN);

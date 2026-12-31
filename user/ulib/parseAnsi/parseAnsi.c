@@ -18,6 +18,10 @@ static uint8_t saved_keys[SAVE_BUF_LEN];
 static uint32_t saved_idx = 0;
 static uint32_t saved_len = 0;
 
+static uint32_t newest_rows = 0;
+static uint32_t newest_cols = 0;
+static bool size_changed = false;
+
 static uint32_t read_byte_timed(uint64_t deadline)
 {
   if(buf_len && buf_idx < buf_len) {
@@ -112,9 +116,15 @@ uint32_t parse_ansi(uint64_t default_deadline, uint32_t esc_wait, uint32_t *row_
       }
 
       else if (parse_buf[pbuf_idx-1] == 't' && nums[0] == 8) {
-        *row_sz_out = nums[1];
-        *col_sz_out = nums[2];
-        return SIZE_READ;
+        if (nums[2] != 0 && nums[1] != 0){
+          newest_rows = nums[1];
+          newest_cols = nums[2];
+          size_changed = true;
+
+          *row_sz_out = nums[1];
+          *col_sz_out = nums[2];
+          return SIZE_READ;
+        }
       }
 
       pbuf_idx = 0;
@@ -136,8 +146,12 @@ uint32_t handle_size_cursor(uint32_t handle_case, uint64_t deadline, uint32_t es
 
   for (;;) {
     uint32_t b = parse_ansi(deadline, esc_wait, out_a, out_b);
-    if (b == handle_case)
+    if (b == handle_case){
+      if (b == SIZE_READ) {
+        size_changed = false;
+      }
       return GENERAL_SUCCESS;
+    }
     else if (b == SENTINEL)
       return GENERAL_ERROR;
     else if (b == CURSOR_READ || b == SIZE_READ)
@@ -150,6 +164,11 @@ uint32_t handle_size_cursor(uint32_t handle_case, uint64_t deadline, uint32_t es
 
 uint32_t read_key(uint32_t esc_wait, uint64_t deadline)
 {
+  if (size_changed){
+    size_changed = false;
+    return SIZE_READ;
+  }
+
   uint32_t ret_val = 0;
   if (saved_idx < saved_len)
     ret_val= saved_keys[saved_idx++];
@@ -165,5 +184,17 @@ uint32_t read_key(uint32_t esc_wait, uint64_t deadline)
   for (;;) {
     if ((ret_val = parse_ansi(deadline, esc_wait, &throwaway_a, &throwaway_b)) != CURSOR_READ && ret_val != SIZE_READ) 
       return ret_val;
+    if (ret_val == SIZE_READ){
+      if (size_changed){
+        size_changed = false;
+        return SIZE_READ;
+      }
+    }
  }
+}
+
+void get_new_rowscols(uint32_t *rows, uint32_t *cols)
+{
+  *rows = newest_rows;
+  *cols = newest_cols;
 }
