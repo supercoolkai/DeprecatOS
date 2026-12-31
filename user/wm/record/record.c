@@ -135,3 +135,14 @@ bool wm_find_point_pos_in_window(windowRecord *win, uint32_t x, uint32_t y, int3
 
   return true;
 }
+
+void wm_send_window_to_front(windowRecord *win)
+{
+  uint32_t slot = win - win_records;
+  if (slot == 0)
+    return;
+
+  windowRecord copy_win = *win;
+  memmove(&win_records[1], &win_records[0], slot * sizeof(windowRecord));
+  win_records[0] = copy_win;
+}

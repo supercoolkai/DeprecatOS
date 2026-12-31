@@ -8,5 +8,6 @@
 void read_prog(programRecord *record);
 void repaint_all(void);
 void settle(void);
+void set_layout_changed(bool new_layout);
 
 #endif

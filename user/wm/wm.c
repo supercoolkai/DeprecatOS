@@ -1,4 +1,5 @@
 #include "wm/wm.h"
+#include "wm/key/key.h"
 #include "wm/pointer/pointer.h"
 #include "keys/input.h"
 #include "wm/message/message.h"
@@ -81,6 +82,7 @@ int main(int argc, char *argv[])
           KeyEvent event = ((KeyEvent *)(key_event_buf))[i];
           if (event.mod_flags & FLAG_GOT_SCREEN)
             repaint_all();
+          wm_handle_key(&event);
         }
       }
     }

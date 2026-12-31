@@ -1,5 +1,6 @@
 #include "wm/message/message.h"
 #include "wm/pointer/pointer.h"
+#include "wm/focus/focus.h"
 #include "wm/layout/layout.h"
 #include "wm/wm.h"
 #include "errors.h"
@@ -101,7 +102,7 @@ static void handle_mem(programRecord *prog, windowMessage *msg)
   if (start_drawing(false) != 1)
     return;
   wm_delete_cursor();
-  wm_paint_window(&win->rect, &win->window, WM_BORDER_COLOR);
+  wm_paint_window(&win->rect, &win->window, wm_get_border_color(win));
   wm_draw_cursor();
   done_drawing();
   
@@ -162,6 +163,8 @@ static void upd_layout(void)
       msg.contents.sz.height = client.height;
       if (!window_send_msg(prog->w_fd_n, &msg))
         prog->dead = true;
+      if (i == 0)
+        wm_change_focus(win);
     }
     else if (win->rect.width != rect.width || win->rect.height != rect.height){
       msg.type = MESSAGE_TYPE_SZ;
@@ -203,7 +206,7 @@ void repaint_all(void)
   else{
     for (uint32_t i = 0; i < win_cnt; i++) {
       windowRecord *win = wm_get_window_record(i);
-      wm_paint_window(&win->rect, &win->window, WM_BORDER_COLOR);
+      wm_paint_window(&win->rect, &win->window, wm_get_border_color(win));
       send_copied(win->parent, win);
     }
   }
@@ -228,6 +231,12 @@ void settle(void)
 
     layout_changed = false;
     upd_layout();
+    wm_check_focus();
     repaint_all();
   }
+}
+
+void set_layout_changed(bool new_layout)
+{
+  layout_changed = new_layout;
 }
