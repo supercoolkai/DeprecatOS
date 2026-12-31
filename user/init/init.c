@@ -70,6 +70,6 @@ int main(int argc, char **argv)
         get_ticks(&init_entries[i].start_tick);
       }
     }
-    yield();
+    wait(init_entries[0].pid);
   }
 }

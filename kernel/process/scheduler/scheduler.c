@@ -22,9 +22,19 @@ static Process *current;
 proc_death_record *record_head;
 Process *proc_head;
 
+Process *idle_proc;
+
 static uint32_t curr_pid = 1;
 
 uint32_t selwait;
+
+static void create_idle_process(void (*entry)(void));
+
+static void idle_loop(void)
+{
+  for (;;)
+    __asm__ volatile ("hlt");
+}
 
 void scheduler_init(void)
 {
@@ -50,6 +60,15 @@ void scheduler_init(void)
   for (uint32_t i = 0; i < MAX_MAPPINGS; i++) {
     p->mappings[i] = (sharedMapping) {NULL, 0};
   }
+
+  create_idle_process(idle_loop);
+}
+
+static Process *pop_or_idle(void)
+{
+  if (pqueue_is_empty())
+    return idle_proc;
+  return pqueue_pop();
 }
 
 uint32_t schedule(uint32_t esp)
@@ -58,7 +77,8 @@ uint32_t schedule(uint32_t esp)
     return esp;
 
   current->esp = esp;
-  pqueue_push(current);
+  if (current != idle_proc)
+    pqueue_push(current);
   current = pqueue_pop();
 
   if(current->malloc_addr != 0)
@@ -155,6 +175,32 @@ void create_process(void (*entry)(void))
   pqueue_push(p);
 }
 
+static void create_idle_process(void (*entry)(void))
+{
+  Process *p = create_proc_no_forgery();
+
+  if(p == NULL)
+    panic("KERNEL PANIC: creating idle process unexpectedly failed!");
+  
+  p->esp = p->malloc_addr + STACK_SIZE - KERNEL_FRAME_SIZE;
+
+  uint32_t *frame = (uint32_t *)p->esp;
+
+  // Btw the reason these are zeroed
+  // is because this is for the general 
+  // purpose registers, but cuz
+  // its a brand new process it has no history 
+  // so everything should be zeroed
+  for (int i = 0; i < 10; i ++)
+    frame[i] = 0;
+  
+  frame[FRAME_EIP_INDEX] = (uint32_t) entry;
+  frame[FRAME_CS_INDEX] = KERNEL_CODE_SEGMENT_SEL;
+  frame[FRAME_EFLAGS_INDEX] = INTERRUPT_AND_RESERVED_EFLAGS;
+
+  idle_proc = p;
+}
+
 void create_user_process(uint32_t entry, uint32_t user_stack_top, struct region_row *rows, uint32_t tree_addr)
 {
   Process *p = create_proc_no_forgery();
@@ -237,11 +283,11 @@ uint32_t kill_current(void)
     rec_walk = next;
   }
 
-  if (pqueue_is_empty()){ 
-    panic("\nEPIC PKILL FAIL\n");
+  if (victim->pid == INIT_PROC_PID){ 
+    panic("KERNEL PANIC: attempted to kill init!!");;
   }
 
-  Process *next = pqueue_pop();
+  Process *next = pop_or_idle();
 
   current = next;
 
@@ -438,13 +484,9 @@ uint32_t fork(uint32_t *frame)
 
 uint32_t sleep(uint32_t addr, uint32_t *frame)
 {
-  if (pqueue_is_empty()){
-    panic("\nEPIC SLEEP FAIL\n");
-  }
-
   current->esp = (uint32_t) frame;
   current->asleep_for = addr;
-  current = pqueue_pop();
+  current = pop_or_idle();
   
   if(current->malloc_addr != 0)
     tss_set_esp(current->malloc_addr + STACK_SIZE); 
