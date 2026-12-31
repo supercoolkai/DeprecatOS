@@ -34,5 +34,7 @@ uint32_t wm_get_window_record_count(void);
 windowRecord *wm_get_window_record(uint32_t slot);
 windowRecord *wm_get_prog_window_record(programRecord *parent, uint32_t window_n);
 void wm_remove_window_record(windowRecord *win);
+windowRecord *wm_find_window_at_point(uint32_t x, uint32_t y);
+bool wm_find_point_pos_in_window(windowRecord *win, uint32_t x, uint32_t y, int32_t *rel_x, int32_t *rel_y);
 
 #endif

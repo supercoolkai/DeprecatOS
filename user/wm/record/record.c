@@ -1,5 +1,6 @@
 #include "wm/record/record.h"
 #include "mem/mem.h"
+#include "wm/wm.h"
 #include "sys/syscall.h"
 #include <stddef.h>
 
@@ -98,4 +99,39 @@ void wm_remove_prog_record(programRecord *prog)
 
   prog->used = false;
   prog->dead = true;
+}
+
+windowRecord *wm_find_window_at_point(uint32_t x, uint32_t y)
+{
+  for (uint32_t i = 0; i < win_len; i++) {
+    uint32_t x_lo = win_records[i].rect.x;
+    uint32_t x_hi = win_records[i].rect.x + win_records[i].rect.width;
+
+    uint32_t y_lo = win_records[i].rect.y;
+    uint32_t y_hi = win_records[i].rect.y + win_records[i].rect.height;
+
+    if (x >= x_lo && x < x_hi && y >= y_lo && y < y_hi)
+      return &win_records[i];
+  }
+  return NULL;
+}
+
+bool wm_find_point_pos_in_window(windowRecord *win, uint32_t x, uint32_t y, int32_t *rel_x, int32_t *rel_y)
+{
+  windowRectangle rect;
+  wm_get_client_area(&win->rect, &rect);
+
+  uint32_t x_lo = rect.x;
+  uint32_t x_hi = rect.x + rect.width;
+
+  uint32_t y_lo = rect.y;
+  uint32_t y_hi = rect.y + rect.height;
+
+  *rel_x = x - x_lo;
+  *rel_y = y - y_lo;
+
+  if (x < x_lo || x >= x_hi || y < y_lo || y >= y_hi)
+    return false;
+
+  return true;
 }
