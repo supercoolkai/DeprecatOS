@@ -45,7 +45,7 @@ windowRecord *wm_add_window_record(programRecord *prog)
 
   Window win = (Window){next_win_n++, 0, 0, 0, 0};
   windowRectangle rect = (windowRectangle){0,0,0,0};
-  win_records[0] = (windowRecord){prog, win, rect, false};
+  win_records[0] = (windowRecord){prog, win, rect, false, false};
 
   return &win_records[0];
 }
@@ -145,4 +145,14 @@ void wm_send_window_to_front(windowRecord *win)
   windowRecord copy_win = *win;
   memmove(&win_records[1], &win_records[0], slot * sizeof(windowRecord));
   win_records[0] = copy_win;
+}
+
+windowRecord *wm_get_window_record_by_n(uint32_t window_n)
+{
+  for (int  i = 0; i < win_len; i++) {
+    if (win_records[i].window.window_n == window_n)
+      return &win_records[i];
+  }
+
+  return NULL;
 }

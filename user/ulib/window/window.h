@@ -17,6 +17,8 @@
 #define MESSAGE_TYPE_FOCUS 10
 #define MESSAGE_TYPE_LOST_FOCUS 11
 #define MESSAGE_TYPE_CLOSE_ASK 12
+#define MESSAGE_TYPE_TAKE_ALL_MOUSE_MOVEMENT 13
+#define MESSAGE_TYPE_MOUSE_LEFT 14
 
 #define WM_NAME "sdcwm" // super duper cool wm
 
@@ -85,5 +87,6 @@ bool window_make_pixels(uint32_t w, uint32_t h, Window *win);
 bool window_send_msg_mem(uint32_t fd_n, Window *win);
 bool window_send_msg_drew(uint32_t fd_n, Window *win, uint32_t x, uint32_t y, uint32_t w, uint32_t h);
 bool window_send_msg_close(uint32_t fd_n, Window *win);
+bool window_send_msg_request_mouse_movement(uint32_t fd_n, Window *win);
 
 #endif

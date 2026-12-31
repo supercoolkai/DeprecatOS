@@ -1,4 +1,5 @@
 #include "wm/message/message.h"
+#include "wm/mouse/mouse.h"
 #include "wm/pointer/pointer.h"
 #include "wm/focus/focus.h"
 #include "wm/layout/layout.h"
@@ -12,6 +13,7 @@ static void handle_open(programRecord *prog);
 static void handle_mem(programRecord *prog, windowMessage *msg);
 static void handle_drew(programRecord *prog, windowMessage *msg);
 static void handle_close(programRecord *prog, windowMessage *msg);
+static void handle_mouse_movement_req(programRecord *prog, windowMessage *msg);
 
 
 void read_prog(programRecord *record)
@@ -34,6 +36,8 @@ void read_prog(programRecord *record)
       case MESSAGE_TYPE_CLOSE:
         handle_close(record, &msg);
         break;
+      case MESSAGE_TYPE_TAKE_ALL_MOUSE_MOVEMENT:
+        handle_mouse_movement_req(record, &msg);
     }
   }
   else{
@@ -52,6 +56,14 @@ static void send_copied(programRecord *prog, windowRecord *win)
 
     win->owes_copy = false;
   }
+}
+
+static void handle_mouse_movement_req(programRecord *prog, windowMessage *msg)
+{
+  windowRecord *win = wm_get_prog_window_record(prog, msg->window_n);
+  if (!win)
+    return;
+  win->requests_all_mouse_movement = true;
 }
 
 static void handle_open(programRecord *prog)
@@ -232,6 +244,7 @@ void settle(void)
     layout_changed = false;
     upd_layout();
     wm_check_focus();
+    wm_check_hover();
     repaint_all();
   }
 }

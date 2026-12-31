@@ -87,3 +87,12 @@ bool window_send_msg_close(uint32_t fd_n, Window *win)
 
   return window_send_msg(fd_n, &msg);
 }
+
+bool window_send_msg_request_mouse_movement(uint32_t fd_n, Window *win)
+{
+  windowMessage msg = {0};
+  msg.type = MESSAGE_TYPE_TAKE_ALL_MOUSE_MOVEMENT;
+  msg.window_n = win->window_n;
+
+  return window_send_msg(fd_n, &msg);
+}

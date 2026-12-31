@@ -1,4 +1,5 @@
 #include "wm/wm.h"
+#include "wm/mouse/mouse.h"
 #include "wm/key/key.h"
 #include "wm/pointer/pointer.h"
 #include "keys/input.h"
@@ -16,6 +17,7 @@ static uint32_t height;
 static uint32_t pitch;
 static uint32_t base;
 static uint8_t key_event_buf[512 * sizeof(KeyEvent)];
+static uint8_t mouse_event_buf[512 * sizeof(MouseEvent)];
 
 bool wm_init(void)
 {
@@ -47,6 +49,11 @@ int main(int argc, char *argv[])
   if (create_key_event(&key_fd) == SYSCALL_ERROR)
     return 0;
   allow_fd_sleep(key_fd, false);
+  
+  uint32_t mouse_fd;
+  if (create_mouse_event(&mouse_fd) == SYSCALL_ERROR)
+    return 0;
+  allow_fd_sleep(mouse_fd, false);
 
   uint32_t max_progs = MAX_PROGRAM_RECORDS;
 
@@ -56,7 +63,7 @@ int main(int argc, char *argv[])
   for (;;) {
     uint32_t cnt = 0;
     uint32_t fds[2];
-    uint32_t r_bitmap = (1 << key_fd);
+    uint32_t r_bitmap = (1 << key_fd) | (1 << mouse_fd);
     for (uint32_t i = 0; i < MAX_PROGRAM_RECORDS; i++) {
       programRecord *prog = wm_get_prog_record(i);
       if (prog){
@@ -72,6 +79,24 @@ int main(int argc, char *argv[])
     uint64_t deadline= FOREVER_SLEEP_TICK;
     select(&r_bitmap, &w_bitmap_throwaway, &deadline);
 
+    if (r_bitmap & (1 << mouse_fd)) {
+      uint32_t e_c = read_fd_chunk(mouse_fd, mouse_event_buf, sizeof(mouse_event_buf));
+      if (e_c == 0 || e_c == SYSCALL_ERROR)
+        return 0;
+      
+      if (e_c != NOTHING_READ){
+        for (uint32_t i = 0; i < e_c; i++) {
+          MouseEvent event = ((MouseEvent *)(mouse_event_buf))[i];
+          if (event.mod_flags & FLAG_GOT_SCREEN){
+            wm_reset_mouse_info();
+            repaint_all();
+          }
+          wm_handle_mouse_event(&event);
+        }
+        wm_redraw_cursor();
+      }
+    }
+
     if (r_bitmap & (1 << key_fd)) {
       uint32_t e_c = read_fd_chunk(key_fd, key_event_buf, sizeof(key_event_buf));
       if (e_c == 0 || e_c == SYSCALL_ERROR)
@@ -80,8 +105,10 @@ int main(int argc, char *argv[])
       if (e_c != NOTHING_READ){
         for (uint32_t i = 0; i < e_c; i++) {
           KeyEvent event = ((KeyEvent *)(key_event_buf))[i];
-          if (event.mod_flags & FLAG_GOT_SCREEN)
+          if (event.mod_flags & FLAG_GOT_SCREEN){
+            wm_reset_mouse_info();
             repaint_all();
+          }
           wm_handle_key(&event);
         }
       }

@@ -24,6 +24,7 @@ typedef struct {
   windowRectangle rect;
 
   bool owes_copy;
+  bool requests_all_mouse_movement;
 } windowRecord;
 
 programRecord *wm_add_prog_record(uint32_t r_fd_n, uint32_t w_fd_n);
@@ -37,5 +38,6 @@ void wm_remove_window_record(windowRecord *win);
 windowRecord *wm_find_window_at_point(uint32_t x, uint32_t y);
 bool wm_find_point_pos_in_window(windowRecord *win, uint32_t x, uint32_t y, int32_t *rel_x, int32_t *rel_y);
 void wm_send_window_to_front(windowRecord *win);
+windowRecord *wm_get_window_record_by_n(uint32_t window_n);
 
 #endif
