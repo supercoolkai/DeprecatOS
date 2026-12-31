@@ -3,20 +3,25 @@
 #include "wm/message/message.h"
 #include "wm/focus/focus.h"
 #include "wm/record/record.h"
+#include "wm/launch/launch.h"
 #include "sys/syscall.h"
 
 static bool quit_requested = false;
+static bool term_requested = false;
 
 void wm_handle_key(KeyEvent *key)
 {
   if (key->mod_flags & FLAG_GOT_SCREEN || key->mod_flags &FLAG_LOST_EVENTS) {
     quit_requested = false;
+    term_requested = false;
     if (key->mod_flags & FLAG_GOT_SCREEN)
       return;
   }
 
   if (key->code == KEY_Q && key->released)
     quit_requested = false;
+  if (key->code == KEY_ENTER && key->released)
+    term_requested = false;
 
   if ((key->mod_flags & MOD_LGUI || key->mod_flags & MOD_RGUI) && !key->released) {
     if (key->code == KEY_LEFT)
@@ -41,6 +46,10 @@ void wm_handle_key(KeyEvent *key)
 
       if (!window_send_msg(win->parent->w_fd_n, &ret_msg))
         win->parent->dead = true;
+    }
+    if(key->code == KEY_ENTER && !term_requested) {
+      wm_start_term();
+      term_requested = true;
     }
   }
   else{
