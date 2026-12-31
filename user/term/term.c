@@ -11,6 +11,7 @@
 #include "colors/palette.h"
 #include "errors.h"
 #include "mem/mem.h"
+#include "ulib/window/window.h"
 #include <stdbool.h>
 
 extern uint8_t font8x16[];
@@ -47,14 +48,118 @@ static uint8_t key_event_buf[512 * sizeof(KeyEvent)];
 
 static uint32_t child_fd_in;
 
+static uint32_t connection_fds[2]; // 0 = r, 1 = w
+static Window win;
+static bool windowed;
+static bool copy_owed;
+
+static uint32_t pending_w;
+static uint32_t pending_h;
+
+static uint32_t first_paint_r;
+static uint32_t last_paint_r;
+static bool need_paint;
+
 #define CTRL_MODIFY_MASK 0x1F
 #define SHIFT_MODIFY_MASK 0xDF
 
+static void resize_term(int new_rows, int new_cols);
 static void parse_byte(uint8_t b);
 static void paint(void);
 static void scrollback(int delta);
 static void key_event_to_bytes(KeyEvent *e, uint8_t *dest, uint32_t *len_out);
 static void send_rowcol_dims(bool is_dims);
+
+static bool make_pixels(uint32_t w, uint32_t h)
+{
+  if (w < GLYPH_WIDTH || h < GLYPH_HEIGHT)
+    return false;
+  
+
+  if (!window_make_pixels(w, h, &win))
+    return false;
+
+  base = win.pixel_addr;
+  pitch = win.width * 4;
+
+  resize_term(h / GLYPH_HEIGHT, w/GLYPH_WIDTH);
+
+  paint();
+  need_paint = false;
+
+  if (!window_send_msg_mem(connection_fds[1], &win))
+    return false;
+
+  copy_owed = true;
+  return true;
+}
+
+static bool open_win(void)
+{
+  window_send_msg_open(connection_fds[1]);
+
+  windowMessage msg;
+  for (;;) {
+    if (window_read_msg(connection_fds[0], &msg) != sizeof(windowMessage))
+        return false;
+
+    if (msg.type == MESSAGE_TYPE_OPENED)
+      break;
+  }
+
+  if (msg.contents.sz.width == 0 && msg.contents.sz.height == 0)
+    return false;
+
+  win.window_n = msg.window_n;
+
+  return make_pixels(msg.contents.sz.width, msg.contents.sz.height);
+}
+
+static void handle_key(KeyEvent *event)
+{
+  uint8_t key_buf[ANSI_KEY_MAX_LEN];
+
+  if (event->mod_flags & FLAG_GOT_SCREEN) {
+    for (uint32_t r = 0; r < rows; r++) {
+      changed_rows[r] = true;
+    }
+    return;
+  }
+
+  if (event->released)
+    return;
+
+  if ((event->mod_flags & MOD_LSHIFT)|| (event->mod_flags & MOD_RSHIFT)){
+    int delta = 0;
+    if (event->code == KEY_UP) {
+      delta = 1;
+    }
+    else if (event->code == KEY_DOWN) {
+      delta = -1;
+    }
+
+    scrollback(delta);
+
+    if (delta) return;
+  }
+
+  if (event->code == KEY_PGUP) {
+    scrollback(rows - 1);
+    return;
+  }
+
+  if (event->code == KEY_PGDN){
+    scrollback(-(rows-1));
+    return;
+  } 
+
+  uint32_t buf_len;
+  key_event_to_bytes(event, key_buf, &buf_len);
+  if (!buf_len)
+    return;
+
+  write_fd(child_fd_in, key_buf, buf_len);
+}
 
 static bool setup(void)
 {
@@ -102,8 +207,6 @@ static bool setup(void)
   count = 0;
   view_offset = 0;
   
-  request_screen();
-
   return true;
 }
 
@@ -111,6 +214,15 @@ int main(int argc, char **argv)
 {
   if (!setup()) {
     return 0;
+  }
+
+  if (!window_connect_wm(connection_fds)){
+    request_screen();
+  }
+  else{
+    windowed = true;
+    if (!open_win())
+      return 0;
   }
 
   uint32_t fds[2]; // output channel
@@ -125,6 +237,11 @@ int main(int argc, char **argv)
   }
   
   if (child_pid == 0) {
+    if (windowed){
+      close_fd(connection_fds[0]);
+      close_fd(connection_fds[1]);
+    }
+
     close_fd(fds[0]);
     if (dup_fd(fds_b[0], 0) == SYSCALL_ERROR){
       return 0;
@@ -153,14 +270,16 @@ int main(int argc, char **argv)
     return 0;
 
   uint32_t key_fd_n;
-  if (create_key_event(&key_fd_n) == SYSCALL_ERROR)
+  if (!windowed && create_key_event(&key_fd_n) == SYSCALL_ERROR)
     return 0;
+
+  if (windowed)
+    key_fd_n = connection_fds[0];
 
   child_fd_in = fds_b[1];
   allow_fd_sleep(child_fd_in, false);
   
   bool lost_screen = false;
-  uint8_t key_buf[ANSI_KEY_MAX_LEN];
 
   for (;;) {
     uint32_t r_bitmap = (1 << fds[0]) | (1 << key_fd_n);
@@ -172,6 +291,7 @@ int main(int argc, char **argv)
       c = read_fd_chunk(fds[0], parse_buf, sizeof(parse_buf));
       if (c == 0 || c == SYSCALL_ERROR)
         return 0;
+      need_paint = true;
       if (view_offset > 0) {
         view_offset = 0;
         for (uint32_t r = 0; r < rows; r++) {
@@ -183,58 +303,46 @@ int main(int argc, char **argv)
       parse_byte(parse_buf[i]);
     }
 
-    if(r_bitmap & (1 << key_fd_n)) {
+    if(!windowed && (r_bitmap & (1 << key_fd_n))) {
       uint32_t e_c = read_fd_chunk(key_fd_n, key_event_buf, sizeof(key_event_buf));
       if (e_c == 0 || e_c == SYSCALL_ERROR)
         return 0;
   
 
       for (uint32_t i = 0; i < e_c; i++) {
-        KeyEvent event = ((KeyEvent *)(key_event_buf))[i];
-        if (event.mod_flags & FLAG_GOT_SCREEN) {
-          for (uint32_t r = 0; r < rows; r++) {
-            changed_rows[r] = true;
-          }
-          continue;
-        }
+        handle_key(&((KeyEvent *)key_event_buf)[i]);
+      }
+    }
+    if (windowed && (r_bitmap & (1 << connection_fds[0]))) {
+      windowMessage msg;
+      if (window_read_msg(connection_fds[0], &msg) != sizeof(windowMessage))
+        return 0;
 
-        if (event.released)
-          continue;
-
-        if ((event.mod_flags & MOD_LSHIFT)|| (event.mod_flags & MOD_RSHIFT)){
-          int delta = 0;
-          if (event.code == KEY_UP) {
-            delta = 1;
-          }
-          else if (event.code == KEY_DOWN) {
-            delta = -1;
-          }
-          
-          scrollback(delta);
-
-          if (delta) continue;
-        }
-
-        if (event.code == KEY_PGUP) {
-          scrollback(rows - 1);
-          continue;
-        }
-
-        if (event.code == KEY_PGDN){
-          scrollback(-(rows-1));
-          continue;
-        } 
-
-        uint32_t buf_len;
-        key_event_to_bytes(&event, key_buf, &buf_len);
-        if (!buf_len)
-          continue;
-
-        write_fd(fds_b[1], key_buf, buf_len);
+      switch (msg.type){
+        case MESSAGE_TYPE_KEY:
+          handle_key(&msg.contents.key);
+          break; 
+        case MESSAGE_TYPE_COPIED:
+          copy_owed = false;
+          break; 
+        case MESSAGE_TYPE_SZ:
+          pending_w = msg.contents.sz.width;
+          pending_h = msg.contents.sz.height;
+          break; 
+        case MESSAGE_TYPE_CLOSE_ASK:
+          return 0;
       }
     }
 
-    if (start_drawing(false) == 1) {
+    if (windowed && pending_w && !copy_owed) {
+      uint32_t w = pending_w;
+      uint32_t h = pending_h;
+      pending_w = 0;
+      if (make_pixels(w, h))
+        send_rowcol_dims(true);
+    }
+
+    if (!windowed && start_drawing(false) == 1) {
       if (lost_screen) {
         for (uint32_t r = 0; r < rows; r++) {
           changed_rows[r] = true;
@@ -243,6 +351,13 @@ int main(int argc, char **argv)
       }
       paint();
       done_drawing();
+    }
+    else if (windowed && need_paint && !copy_owed) {
+      paint();
+      if (!window_send_msg_drew(connection_fds[1], &win, 0, first_paint_r * GLYPH_HEIGHT, win.width, (last_paint_r - first_paint_r + 1) * GLYPH_HEIGHT))
+        return 0;
+      copy_owed = true;
+      need_paint = false;
     }
     else {
       lost_screen = true;
@@ -323,21 +438,39 @@ static void paint_row(uint32_t r)
 
 static void paint(void)
 {
+  first_paint_r = rows;
+  last_paint_r = 0;
   changed_rows[cursor_row] = true;
   for (int r = 0; r < rows; r++) {
     int logical = count + r - view_offset;
 
     if (logical < count) {
       paint_row(r);
+      if (r < first_paint_r)
+        first_paint_r = r;
+      if (r > last_paint_r)
+        last_paint_r = r;
       continue;
     }
 
     int shadow_row = logical - count;
     if (changed_rows[shadow_row]) {
       paint_row(r);
+      if (r < first_paint_r)
+        first_paint_r = r;
+      if (r > last_paint_r)
+        last_paint_r = r;
       changed_rows[shadow_row] = false;
     }
+  
+    if (row + view_offset < rows){
+      if (row + view_offset < first_paint_r)
+        first_paint_r = row + view_offset;
+      if (row + view_offset > last_paint_r)
+        last_paint_r = row + view_offset;
+    }
   }
+  
 
   draw_cursor();
 }
@@ -521,6 +654,7 @@ static void scrollback(int delta)
   if (off < 0) off = 0;
   if (off == view_offset) return;
   view_offset = off;
+  need_paint = true;
   for (uint32_t r = 0; r < rows; r++) {
     changed_rows[r] = true;
   }
