@@ -29,6 +29,8 @@ typedef struct {
   uint32_t last_width;
   uint32_t last_height;
   bool last_size_unanswered;
+
+  bool gave_up; // for waiting
 } windowRecord;
 
 programRecord *wm_add_prog_record(uint32_t r_fd_n, uint32_t w_fd_n);

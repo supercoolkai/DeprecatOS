@@ -8,6 +8,8 @@
 #include "sys/syscall.h"
 
 static bool layout_changed = false;
+static bool waiting;
+static uint64_t deadline;
 
 static void handle_open(programRecord *prog);
 static void handle_mem(programRecord *prog, windowMessage *msg);
@@ -118,6 +120,7 @@ static void handle_mem(programRecord *prog, windowMessage *msg)
     return;
   }
   
+  win->gave_up = false;
   win->last_size_unanswered = false;
   send_due_dims(win);
   
@@ -139,12 +142,15 @@ static void handle_mem(programRecord *prog, windowMessage *msg)
   win->window.height = h;
   win->window.id = msg->contents.mem.id;
   win->owes_copy = true;
-  if (start_drawing(false) != 1)
-    return;
-  wm_delete_cursor();
-  wm_paint_window(&win->rect, &win->window, wm_get_border_color(win));
-  wm_draw_cursor();
-  done_drawing();
+
+  if (!waiting){
+    if (start_drawing(false) != 1)
+      return;
+    wm_delete_cursor();
+    wm_paint_window(&win->rect, &win->window, wm_get_border_color(win));
+    wm_draw_cursor();
+    done_drawing();
+  }
   
   send_copied(prog, win);
 }
@@ -157,12 +163,14 @@ static void handle_drew(programRecord *prog, windowMessage *msg)
 
   win->owes_copy = true;
 
-  if (start_drawing(false) != 1)
-    return;
-  wm_delete_cursor();
-  wm_paint_window_portion(&win->rect, &win->window, &msg->contents.rect);
-  wm_draw_cursor();
-  done_drawing();
+  if (!waiting){
+    if (start_drawing(false) != 1)
+      return;
+    wm_delete_cursor();
+    wm_paint_window_portion(&win->rect, &win->window, &msg->contents.rect);
+    wm_draw_cursor();
+    done_drawing();
+  }
   
   send_copied(prog, win);
 }
@@ -241,6 +249,8 @@ void repaint_all(void)
   else{
     for (uint32_t i = 0; i < win_cnt; i++) {
       windowRecord *win = wm_get_window_record(i);
+      if (win->rect.width == 0)
+        continue;
       wm_paint_window(&win->rect, &win->window, wm_get_border_color(win));
       send_copied(win->parent, win);
     }
@@ -261,6 +271,27 @@ void settle(void)
         layout_changed=  true;
       }
     }
+
+    if (waiting) {
+      uint64_t curr_tick = 0;
+
+      uint32_t win_cnt = wm_get_window_record_count();
+      for (int i = 0; i < win_cnt; i++) {
+        windowRecord *win = wm_get_window_record(i);
+        if (win->last_size_unanswered && !win->gave_up){
+          if (!curr_tick)
+            get_ticks(&curr_tick);
+
+          if (curr_tick < deadline)
+            return;
+
+          win->gave_up = true;
+        }
+      }
+      waiting = false;
+      repaint_all();
+    }
+
     if (!layout_changed)
       return;
 
@@ -268,11 +299,41 @@ void settle(void)
     upd_layout();
     wm_check_focus();
     wm_check_hover();
-    repaint_all();
+    
+    if (window_record_waiting()) {
+      waiting = true;
+      get_ticks(&deadline);
+      deadline += 200;
+    }
+    else{
+      repaint_all();
+    }
   }
 }
 
 void set_layout_changed(bool new_layout)
 {
   layout_changed = new_layout;
+}
+
+bool window_record_waiting(void)
+{
+  uint32_t win_cnt = wm_get_window_record_count();
+  for (int i = 0; i < win_cnt; i++) {
+    windowRecord *win = wm_get_window_record(i);
+    if (win->last_size_unanswered && !win->gave_up)
+      return true;
+  }
+
+  return false;
+}
+
+bool wm_is_waiting(void)
+{
+  return waiting;
+}
+
+uint64_t wm_get_wait_deadline(void)
+{
+  return deadline;
 }

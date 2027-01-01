@@ -9,5 +9,8 @@ void read_prog(programRecord *record);
 void repaint_all(void);
 void settle(void);
 void set_layout_changed(bool new_layout);
+bool wm_is_waiting(void);
+uint64_t wm_get_wait_deadline(void);
+bool window_record_waiting(void);
 
 #endif

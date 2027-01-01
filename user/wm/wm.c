@@ -77,6 +77,9 @@ int main(int argc, char *argv[])
     }
     
     uint64_t deadline= FOREVER_SLEEP_TICK;
+    if (window_record_waiting()) {
+      deadline = wm_get_wait_deadline();
+    }
     select(&r_bitmap, &w_bitmap_throwaway, &deadline);
 
     if (r_bitmap & (1 << mouse_fd)) {

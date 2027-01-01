@@ -1,4 +1,5 @@
 #include "wm/focus/focus.h"
+#include "wm/message/message.h"
 #include "wm/pointer/pointer.h"
 #include "wm/wm.h"
 #include "min/min.h"
@@ -64,6 +65,8 @@ void wm_change_focus_paint(windowRecord *win)
     return;
   windowRecord *old = wm_get_focused_record();
   wm_change_focus(win);
+  if (wm_is_waiting())
+    return;
   if (start_drawing(false) != 1)
     return;
   wm_delete_cursor();
