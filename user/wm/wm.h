@@ -18,5 +18,6 @@ void wm_paint_window_portion(windowRectangle *rect, Window *win, windowRectangle
 void wm_paint_window(windowRectangle *rect, Window *win, uint32_t border_clr);
 void wm_get_screen_size(uint32_t *w, uint32_t *h);
 uint32_t wm_get_screen_pos_addr(uint32_t x, uint32_t y);
+void wm_show(windowRectangle *rect);
 
 #endif

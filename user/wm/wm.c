@@ -1,4 +1,5 @@
 #include "wm/wm.h"
+#include "ulib/shadowFB/shadowFB.h"
 #include "wm/mouse/mouse.h"
 #include "wm/key/key.h"
 #include "wm/pointer/pointer.h"
@@ -11,7 +12,6 @@
 #include "sys/syscall.h"
 #include "min/min.h"
 
-static bool initialized = false;
 static uint32_t width;
 static uint32_t height;
 static uint32_t pitch;
@@ -21,15 +21,15 @@ static uint8_t mouse_event_buf[512 * sizeof(MouseEvent)];
 
 bool wm_init(void)
 {
-  struct fb_mem_info info;
-  if (get_fb_mem_info(&info) == SYSCALL_ERROR)
+  if (!shadow_fb_init())
     return false;
 
-  initialized = true;
-  width = info.width;
-  height = info.height;
-  pitch = info.pitch;
-  base = PROC_FB_START + info.sub_page_off;
+  base = shadow_fb_get_addr();
+  pitch = shadow_fb_get_pitch();
+  shadow_fb_get_size(&width, &height);
+  
+  windowRectangle screen = (windowRectangle){0,0,width,height};
+  wm_fill_rect(&screen, WM_BACKGROUND_COLOR);
 
   return true;
 }
@@ -91,6 +91,7 @@ int main(int argc, char *argv[])
         for (uint32_t i = 0; i < e_c; i++) {
           MouseEvent event = ((MouseEvent *)(mouse_event_buf))[i];
           if (event.mod_flags & FLAG_GOT_SCREEN){
+            shadow_fb_mark_shown_unmatched();
             wm_reset_mouse_info();
             repaint_all();
           }
@@ -109,6 +110,7 @@ int main(int argc, char *argv[])
         for (uint32_t i = 0; i < e_c; i++) {
           KeyEvent event = ((KeyEvent *)(key_event_buf))[i];
           if (event.mod_flags & FLAG_GOT_SCREEN){
+            shadow_fb_mark_shown_unmatched();
             wm_reset_mouse_info();
             repaint_all();
           }
@@ -250,4 +252,15 @@ void wm_get_screen_size(uint32_t *w, uint32_t *h)
 uint32_t wm_get_screen_pos_addr(uint32_t x, uint32_t y)
 {
   return base + y * pitch + x * 4;
+}
+
+void wm_show(windowRectangle *rect)
+{
+  static windowRectangle cursor_last_loc = (windowRectangle){0,0,0,0};
+  shadow_fb_show(rect->x, rect->y, rect->width, rect->height);
+  shadow_fb_show(cursor_last_loc.x, cursor_last_loc.y, cursor_last_loc.width, cursor_last_loc.height);
+  
+  wm_get_saved_rect(&cursor_last_loc);
+
+  shadow_fb_show(cursor_last_loc.x, cursor_last_loc.y, cursor_last_loc.width, cursor_last_loc.height);
 }

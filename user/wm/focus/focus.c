@@ -75,6 +75,9 @@ void wm_change_focus_paint(windowRecord *win)
     wm_set_window_border(&old->rect, WM_BORDER_COLOR);
   }
   wm_draw_cursor();
+  wm_show(&win->rect);
+  if (old)
+    wm_show(&old->rect);
   done_drawing();
 }
 

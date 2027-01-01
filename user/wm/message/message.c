@@ -149,6 +149,7 @@ static void handle_mem(programRecord *prog, windowMessage *msg)
     wm_delete_cursor();
     wm_paint_window(&win->rect, &win->window, wm_get_border_color(win));
     wm_draw_cursor();
+    wm_show(&win->rect);
     done_drawing();
   }
   
@@ -169,6 +170,7 @@ static void handle_drew(programRecord *prog, windowMessage *msg)
     wm_delete_cursor();
     wm_paint_window_portion(&win->rect, &win->window, &msg->contents.rect);
     wm_draw_cursor();
+    wm_show(&win->rect);
     done_drawing();
   }
   
@@ -256,7 +258,9 @@ void repaint_all(void)
     }
   }
   
+  windowRectangle rect = (windowRectangle) {0,0, w, h};
   wm_draw_cursor();
+  wm_show(&rect);
   done_drawing();
 }
 

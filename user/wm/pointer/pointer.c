@@ -1,5 +1,4 @@
 #include "wm/pointer/pointer.h"
-#include "ulib/window/window.h"
 #include "sys/syscall.h"
 #include "wm/wm.h"
 #include "min/min.h"
@@ -135,6 +134,13 @@ void wm_redraw_cursor(void)
 
   wm_delete_cursor();
   wm_draw_cursor();
-
+  
+  windowRectangle rect = (windowRectangle){0,0,0,0};
+  wm_show(&rect);
   done_drawing();
+}
+
+void wm_get_saved_rect(windowRectangle *rect_out)
+{
+  *rect_out = saved_rect;
 }
