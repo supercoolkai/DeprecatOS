@@ -43,5 +43,7 @@ windowRecord *wm_find_window_at_point(uint32_t x, uint32_t y);
 bool wm_find_point_pos_in_window(windowRecord *win, uint32_t x, uint32_t y, int32_t *rel_x, int32_t *rel_y);
 void wm_send_window_to_front(windowRecord *win);
 windowRecord *wm_get_window_record_by_n(uint32_t window_n);
+bool wm_swap_window_records(uint32_t idx_a, uint32_t idx_b);
+uint32_t wm_get_window_record_idx(windowRecord *win);
 
 #endif

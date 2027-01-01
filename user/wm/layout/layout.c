@@ -1,5 +1,6 @@
 #include "wm/layout/layout.h"
 #include "wm/record/record.h"
+#include "errors.h"
 
 static uint32_t split_x; // NOTE: basically intersection between master and stack
 static uint32_t stack_heights[MAX_WINDOW_RECORDS-1];
@@ -92,4 +93,39 @@ bool wm_get_rect_pos(uint32_t screen_w, uint32_t screen_h, uint32_t win_cnt, uin
   rect_out->y = sum;
 
   return true;
+}
+
+uint32_t wm_find_adj_window(uint32_t win_pos, uint32_t direction)
+{
+  uint32_t win_cnt = wm_get_window_record_count();
+  if (win_cnt < 2)
+    return GENERAL_ERROR;
+
+  static uint32_t last_stack_place = 1;
+
+  if (last_stack_place >= win_cnt)
+    last_stack_place = win_cnt - 1;
+
+  if (win_pos == 0) { // master
+    if (direction != DIRECTION_RIGHT)
+      return GENERAL_ERROR;
+
+    return last_stack_place;
+  }
+
+  // stack
+
+  if (direction == DIRECTION_LEFT){
+    last_stack_place = win_pos;
+    return 0;
+  }
+
+  if (direction == DIRECTION_UP && win_pos > 1){
+    return win_pos - 1;
+  }
+
+  if (direction == DIRECTION_DOWN && win_pos < win_cnt - 1)
+    return win_pos + 1;
+
+  return GENERAL_ERROR;
 }

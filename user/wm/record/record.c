@@ -156,3 +156,20 @@ windowRecord *wm_get_window_record_by_n(uint32_t window_n)
 
   return NULL;
 }
+
+bool wm_swap_window_records(uint32_t idx_a, uint32_t idx_b)
+{
+  if (idx_a >= win_len || idx_b >= win_len)
+    return false;
+
+  windowRecord tmp = win_records[idx_a];
+  win_records[idx_a] = win_records[idx_b];
+  win_records[idx_b] = tmp;
+
+  return true;
+}
+
+uint32_t wm_get_window_record_idx(windowRecord *win)
+{
+  return win - win_records;
+}
