@@ -25,6 +25,10 @@ typedef struct {
 
   bool owes_copy;
   bool requests_all_mouse_movement;
+
+  uint32_t last_width;
+  uint32_t last_height;
+  bool last_size_unanswered;
 } windowRecord;
 
 programRecord *wm_add_prog_record(uint32_t r_fd_n, uint32_t w_fd_n);

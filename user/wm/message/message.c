@@ -45,6 +45,30 @@ void read_prog(programRecord *record)
   }
 }
 
+static void send_due_dims(windowRecord *win)
+{
+  if (win->last_size_unanswered)
+    return;
+
+  windowRectangle client;
+  wm_get_client_area(&win->rect, &client);
+
+  if (client.width == win->last_width && client.height == win->last_height)
+    return;
+
+  windowMessage msg = (windowMessage) {0};
+  msg.window_n = win->window.window_n;
+  msg.type = MESSAGE_TYPE_SZ;
+  msg.contents.sz.width = client.width;
+  msg.contents.sz.height = client.height;
+  if (!window_send_msg(win->parent->w_fd_n, &msg))
+    win->parent->dead = true;
+
+  win->last_width = client.width;
+  win->last_height = client.height;
+  win->last_size_unanswered = true;
+}
+
 static void send_copied(programRecord *prog, windowRecord *win)
 {
   if (win->owes_copy){
@@ -85,6 +109,7 @@ static void handle_mem(programRecord *prog, windowMessage *msg)
   windowRecord *win = wm_get_prog_window_record(prog, msg->window_n);
   if (!win)
     return;
+
   
   uint32_t w = msg->contents.mem.width;
   uint32_t h = msg->contents.mem.height;
@@ -92,6 +117,9 @@ static void handle_mem(programRecord *prog, windowMessage *msg)
     prog->dead = true;
     return;
   }
+  
+  win->last_size_unanswered = false;
+  send_due_dims(win);
   
   uint32_t sz;
   uint32_t map_result = map_shared_region(msg->contents.mem.id, &sz);
@@ -157,6 +185,7 @@ static void upd_layout(void)
   wm_get_screen_size(&w, &h);
 
   uint32_t win_cnt = wm_get_window_record_count();
+  wm_prep_win_cnt(w, h, win_cnt);
 
   for (uint32_t i = 0; i < win_cnt; i++) {
     windowRecord *win = wm_get_window_record(i);
@@ -175,21 +204,15 @@ static void upd_layout(void)
       msg.contents.sz.height = client.height;
       if (!window_send_msg(prog->w_fd_n, &msg))
         prog->dead = true;
+      win->last_height = client.height;
+      win->last_width = client.width;
+      win->last_size_unanswered = true;
       if (i == 0)
         wm_change_focus(win);
     }
     else if (win->rect.width != rect.width || win->rect.height != rect.height){
-      msg.type = MESSAGE_TYPE_SZ;
-      msg.window_n = win->window.window_n;
-      
-      windowRectangle client;
-      wm_get_client_area(&rect, &client);
-
-      msg.contents.sz.width = client.width;
-      msg.contents.sz.height = client.height;
-
-      if (!window_send_msg(prog->w_fd_n, &msg))
-        prog->dead = true;
+      win->rect = rect;
+      send_due_dims(win);
     }
 
     win->rect = rect;

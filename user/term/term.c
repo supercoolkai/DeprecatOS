@@ -37,6 +37,10 @@ static int max_rows;
 static int cols;
 static int rows;
 
+static int real_col;
+static int cut_row;
+static int cut_col;
+
 static unsigned char curr_clr;
 
 static parser_mode mode;
@@ -742,6 +746,8 @@ static void send_rowcol_dims(bool is_dims)
 
 static void resize_term(int new_rows, int new_cols)
 {
+  if (row == cut_row && col == cut_col)
+    col = real_col;
   if (new_rows < 1)
     new_rows = 1;
   if (new_rows > max_rows)
@@ -790,8 +796,11 @@ static void resize_term(int new_rows, int new_cols)
   }
 
   cols = new_cols;
+  real_col = col;
   if (col >= cols)
     col = cols-1;
+  cut_row = row;
+  cut_col = col;
   rows = new_rows;
 
   view_offset = 0;
