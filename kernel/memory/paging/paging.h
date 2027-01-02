@@ -3,6 +3,7 @@
 #define PAGE_PRESENT 1
 #define PAGE_RW (1 << 1)
 #define PAGE_USER (1 << 2)
+#define PAGE_WC (1 << 3)
 #define PAGE_GROWABLE (1 << 9)
 #define PAGE_NX (1 << 10)
 #define PAGE_BORROWED (1 << 11)

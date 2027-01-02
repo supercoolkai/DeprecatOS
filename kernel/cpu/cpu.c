@@ -2,6 +2,7 @@
 
 bool pae_on;
 bool nx_on;
+bool wc_on;
 
 static void cpuid(uint32_t leaf_n, uint32_t *eax, uint32_t *ebx, uint32_t *ecx, uint32_t *edx){
   __asm__ volatile ("cpuid" :
@@ -17,10 +18,25 @@ static void read_efer(uint32_t *eax, uint32_t *edx)
   );
 }
 
+static void read_pat(uint32_t *eax, uint32_t *edx)
+{
+  __asm__ volatile ("rdmsr" :
+    "=a" (*eax), "=d" (*edx) :
+    "c" (PAT_REGISTER_N)
+  );
+}
+
 static void write_efer(uint32_t eax, uint32_t edx)
 {
   __asm__ volatile ("wrmsr" ::
     "a"(eax), "c" (EFER_REGISTER_N), "d" (edx)
+  );
+}
+
+static void write_pat(uint32_t eax, uint32_t edx)
+{
+  __asm__ volatile ("wrmsr" ::
+    "a" (eax), "d" (edx), "c" (PAT_REGISTER_N)
   );
 }
 
@@ -35,6 +51,20 @@ void cpu_init(void)
 
   pae_on = (bool)(edx & PAE_BIT);
   nx_on = false;
+  wc_on = false;
+
+  if (edx & PAT_SUPPORT_BIT) {
+    uint32_t pat_lo;
+    uint32_t pat_hi;
+    read_pat(&pat_lo, &pat_hi);
+
+    pat_lo &= ~PAT_SLOT_1_MASK;
+    pat_lo |= PAT_WC_MODE << 8;
+
+    write_pat(pat_lo, pat_hi);
+
+    wc_on = true;
+  }
   
   // check for NX support
   if (pae_on) {

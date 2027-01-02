@@ -4,6 +4,11 @@
 #include <stdint.h>
 #include <stdbool.h>
 
+#define PAT_REGISTER_N 0x277
+#define PAT_SUPPORT_BIT (1 << 16)
+#define PAT_SLOT_1_MASK 0xFF00u
+#define PAT_WC_MODE 0x01
+
 #define PREFERRED_CPUID_LEAF 1
 #define HIGH_CPUID_LEAF_TEST 0x80000000
 #define NX_CPUID_LEAF 0x80000001
@@ -15,6 +20,7 @@
 
 extern bool pae_on;
 extern bool nx_on;
+extern bool wc_on;
 
 void cpu_init(void);
 

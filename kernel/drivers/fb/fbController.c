@@ -1,5 +1,6 @@
 #include "drivers/fb/fbController.h"
 #include "drivers/timer/timerController.h"
+#include "cpu/cpu.h"
 #include "process/scheduler/scheduler.h"
 #include "kprintf/kprintf.h"
 #include "memory/mmap/memoryMap.h"
@@ -41,8 +42,12 @@ static void snap_to_live(void);
 
 void map_fb_pages(uint32_t tree_addr)
 {
+  uint32_t flags = PAGE_PRESENT | PAGE_RW | PAGE_NX | PAGE_USER | PAGE_BORROWED;
+  if (wc_on)
+    flags |= PAGE_WC;
+
   for (uint32_t off = 0; off < size; off += PAGE_SIZE) {
-    map_kernel_page(tree_addr, PROC_FB_START + off, (phys_addr_t){phys_start + off}, PAGE_PRESENT | PAGE_RW | PAGE_NX | PAGE_USER | PAGE_BORROWED);
+    map_kernel_page(tree_addr, PROC_FB_START + off, (phys_addr_t){phys_start + off}, flags);
   }
 }
 
@@ -103,9 +108,13 @@ void fb_init(MBIInfo *info)
 
   kernel_ceiling = virt_start;
 
+  uint32_t flags = PAGE_PRESENT | PAGE_RW | PAGE_NX;
+  if (wc_on)
+    flags |= PAGE_WC;
+
   uint32_t j = phys_start;
   for (uint32_t i = virt_start; i < virt_end; i += 0x1000){
-    map_kernel_page(kernel_tree, i, (phys_addr_t){j}, PAGE_PRESENT | PAGE_RW | PAGE_NX);
+    map_kernel_page(kernel_tree, i, (phys_addr_t){j}, flags);
     j+=0x1000;
   }
 
