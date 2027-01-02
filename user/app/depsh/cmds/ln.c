@@ -59,7 +59,7 @@ void cmd_ln(char *args)
     return;
   }
    
-  uint32_t inode_n;
+  uint32_t inode_n = 0;
   uint32_t inode_fs;
   if (!sym && (inode_n = resolve_dir(absolute_og_path, &inode_fs)) == SYSCALL_ERROR){
     write_string("ln: cannot make a link to a nonexistent file\n");

@@ -39,4 +39,9 @@ static inline uint16_t inw(uint16_t port)
   return ret;
 }
 
+static inline void insw(uint16_t port, uint16_t *buf, uint32_t words)
+{
+  __asm__ volatile ("rep insw" : "+D"(buf), "+c" (words) : "d"(port) : "memory");
+}
+
 #endif

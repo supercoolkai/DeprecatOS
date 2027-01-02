@@ -234,10 +234,7 @@ void ata_read48(uint8_t drive, uint64_t lba, uint16_t count, uint16_t *buf)
   // nav through all sectors sent and output to buf
   for (int i = 0; i < count; i++) {
     poll(base != primary_cmd_base);
-    for (int j = 0; j < WORDS_PER_SECTOR; j++) {
-      uint16_t val = inw(base + DATA_OFF);
-      buf[i * WORDS_PER_SECTOR + j] = val;
-    }
+    insw(base + DATA_OFF, buf + i * WORDS_PER_SECTOR, WORDS_PER_SECTOR);
     for (int k = 0; k < 4; k++)
         wait_100_ns(base != primary_cmd_base);
   }

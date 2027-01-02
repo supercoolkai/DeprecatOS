@@ -1322,7 +1322,7 @@ uint32_t insert_in_inode(struct fs_info *fs, uint32_t inode_n, uint16_t *buf, ui
 
 
     uint32_t curr_lower_blk_n;
-    uint32_t map_result_lo;
+    uint32_t map_result_lo = EMPTY_BLOCK;
   
     if (rem != 0){
       map_result_lo = map_file_block(fs, &inode, src_blk - 1, LOOKUP_MODE, &curr_lower_blk_n, NULL);

@@ -28,7 +28,7 @@ void heap_init(void)
 void *kmalloc(uint32_t size)
 {
   uint32_t wanted = (size + 3) & ~3u;
-  BlockHeader *h; 
+  BlockHeader *h = NULL;
 
   for (uint32_t cursor = heap_start;
   cursor < heap_end; cursor +=

@@ -6,7 +6,7 @@ rm -rf iso
 cmake -B build -G "Unix Makefiles"
 
 user_cc() {
-  gcc -m32 -ffreestanding -fno-pie \
+  gcc -m32 -O2 -mgeneral-regs-only -ffreestanding -fno-pie \
     -fno-stack-protector -c "$1" -o "$2" -I user -I kernel -I etc/lib -Wall
 }
 
